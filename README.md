@@ -1,0 +1,1 @@
+Sebuah kode sederhana untuk membantu anda menghitung hpp (HARGE POKOK PRODUKSI) secara akurat dan tepat serta menyediakan fitur simpan produk untuk menjaga hitungan hpp anda tersimpan dan dapat di pulihkan kapan saja dan juga memiliki keunggulan untuk unduh file anda berbentuk file pdf untuk memudahkan berbagi sesama rekan kerja. 
