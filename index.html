@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator HPP Otomatis</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <div id="statusLoginBar" style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; margin-bottom:16px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; flex-wrap:wrap;">
+        <div id="teksStatusLogin" style="font-size:13px; color:#334155;">Memeriksa status akun...</div>
+        <div id="tombolAreaLogin" style="display:flex; gap:8px; align-items:center;"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Kalkulator HPP Otomatis</h1>
+            <p>Hitung Harga Pokok Penjualan dan rekomendasi harga jual secara real-time.</p>
+        </header>
+
+        <!-- Bagian 1: Input Biaya -->
+        <section class="card">
+            <h2>1. Rincian Biaya Produksi</h2>
+
+            <div class="form-group">
+                <label for="namaProduk">Nama Produk</label>
+                <input type="text" id="namaProduk" placeholder="Contoh: Keripik Pisang Cokelat">
+            </div>
+
+            <!-- Biaya Bahan Baku -->
+            <div class="form-group">
+                <label>Biaya Bahan Baku (Per Batch/Produksi)</label>
+                <div id="daftarBahan">
+                    <div class="bahan-row">
+                        <input type="text" placeholder="Nama Bahan" class="nama-bahan">
+                        <input type="number" placeholder="Harga (Rp)" class="biaya-bahan" min="0" oninput="hitungHPP()">
+                        <button type="button" class="btn-hapus" onclick="hapusBaris(this, 'bahan')" title="Hapus">×</button>
+                    </div>
+                </div>
+                <button type="button" class="btn-tambah" onclick="tambahBahan()">+ Tambah Bahan Baku</button>
+            </div>
+
+            <!-- Biaya Tenaga Kerja -->
+            <div class="form-group">
+                <label>Biaya Tenaga Kerja Langsung (Per Batch/Produksi)</label>
+                <div class="grid-2">
+                    <div>
+                        <label for="jumlahKaryawan" class="sub-label">Jumlah Karyawan</label>
+                        <input type="number" id="jumlahKaryawan" placeholder="0" min="0" oninput="hitungHPP()">
+                    </div>
+                    <div>
+                        <label for="gajiPerKaryawan" class="sub-label">Gaji (Rp)</label>
+                        <input type="number" id="gajiPerKaryawan" placeholder="0" min="0" oninput="hitungHPP()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Biaya Overhead -->
+            <div class="form-group">
+                <label>Biaya Overhead / Operasional (Per Batch/Produksi)</label>
+                <div id="daftarOverhead">
+                    <div class="bahan-row">
+                        <input type="text" value="Gas" placeholder="Jenis Overhead" class="nama-bahan nama-overhead">
+                        <input type="number" placeholder="Biaya (Rp)" class="biaya-bahan biaya-overhead" min="0" oninput="hitungHPP()">
+                        <button type="button" class="btn-hapus" onclick="hapusBaris(this, 'overhead')" title="Hapus">×</button>
+                    </div>
+                    <div class="bahan-row">
+                        <input type="text" value="Listrik" placeholder="Jenis Overhead" class="nama-bahan nama-overhead">
+                        <input type="number" placeholder="Biaya (Rp)" class="biaya-bahan biaya-overhead" min="0" oninput="hitungHPP()">
+                        <button type="button" class="btn-hapus" onclick="hapusBaris(this, 'overhead')" title="Hapus">×</button>
+                    </div>
+                    <div class="bahan-row">
+                        <input type="text" value="Air" placeholder="Jenis Overhead" class="nama-bahan nama-overhead">
+                        <input type="number" placeholder="Biaya (Rp)" class="biaya-bahan biaya-overhead" min="0" oninput="hitungHPP()">
+                        <button type="button" class="btn-hapus" onclick="hapusBaris(this, 'overhead')" title="Hapus">×</button>
+                    </div>
+                </div>
+                <button type="button" class="btn-tambah" onclick="tambahOverhead()">+ Tambah Biaya Overhead</button>
+            </div>
+
+            <!-- Penyusutan Alat -->
+            <div class="form-group">
+                <label>Penyusutan Alat (Biaya Pakai Alat per Produksi)</label>
+                <div id="daftarPenyusutan">
+                    <div class="bahan-row" style="grid-template-columns: 1.3fr 1fr 0.9fr 42px;">
+                        <input type="text" placeholder="Nama alat (misal: Mixer)" class="nama-bahan nama-alat">
+                        <input type="number" placeholder="Harga alat (Rp)" class="harga-alat" min="0" oninput="hitungHPP()">
+                        <input type="number" placeholder="Kali pakai" class="umur-pakai-alat" min="1" oninput="hitungHPP()">
+                        <button type="button" class="btn-hapus" onclick="hapusBaris(this, 'penyusutan')" title="Hapus">×</button>
+                    </div>
+                </div>
+                <button type="button" class="btn-tambah" onclick="tambahPenyusutan()">+ Tambah Penyusutan Alat</button>
+            </div>
+        </section>
+
+        <!-- Bagian 2: Target Produksi & Profit -->
+        <section class="card">
+            <h2>2. Target Produksi &amp; Profit</h2>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="jumlahProduksi">Jumlah Produk Dihasilkan (Unit)</label>
+                    <input type="number" id="jumlahProduksi" value="1" min="1" oninput="hitungHPP()">
+                </div>
+                <div class="form-group">
+                    <label for="marginProfit">Target Margin Profit (%)</label>
+                    <input type="number" id="marginProfit" value="30" min="0" step="any" oninput="hitungHPP()">
+                </div>
+            </div>
+            <div class="form-group" style="margin-top:4px;">
+                <label for="hargaJualManual">Harga Jual per Unit (Rp) <span style="font-weight:400;color:#64748b;">(opsional — kosongkan untuk ikut Target Margin %)</span></label>
+                <input type="number" id="hargaJualManual" placeholder="Kosongkan jika mengikuti Target Margin %" min="0" oninput="hitungHPP()">
+            </div>
+        </section>
+
+        <!-- Bagian 3: Hasil Perhitungan -->
+        <section class="card hasil-card">
+            <h2>3. Hasil Perhitungan: <span id="tampilNamaProduk">Produk Anda</span></h2>
+
+            <div class="rincian-biaya">
+                <div class="item-rincian">
+                    <span>Total Biaya Bahan Baku</span>
+                    <strong id="totalBahan">Rp 0</strong>
+                </div>
+                <div class="item-rincian">
+                    <span>Total Biaya Tenaga Kerja</span>
+                    <strong id="tampilTenagaKerja">Rp 0</strong>
+                </div>
+                <div class="item-rincian">
+                    <span>Total Biaya Overhead</span>
+                    <strong id="totalOverhead">Rp 0</strong>
+                </div>
+                <div class="item-rincian">
+                    <span>Total Penyusutan Alat</span>
+                    <strong id="totalPenyusutan">Rp 0</strong>
+                </div>
+                <div class="item-rincian total-highlight">
+                    <span>Total Biaya Produksi</span>
+                    <strong id="totalBiaya">Rp 0</strong>
+                </div>
+            </div>
+
+            <div class="hasil-utama">
+                <div class="kotak-hasil hpp-box">
+                    <span>HPP per Unit</span>
+                    <strong id="hppPerUnit">Rp 0</strong>
+                </div>
+                <div class="kotak-hasil jual-box">
+                    <span id="labelHargaJualBox">Rekomendasi Harga Jual</span>
+                    <strong id="hargaJual">Rp 0</strong>
+                </div>
+                <div class="kotak-hasil profit-box">
+                    <span>Estimasi Profit per Unit (<span id="persenProfitAktual">30%</span>)</span>
+                    <strong id="profitPerUnit">Rp 0</strong>
+                </div>
+                <div class="kotak-hasil profit-box">
+                    <span>Total Laba Bersih</span>
+                    <strong id="totalLabaBersih">Rp 0</strong>
+                </div>
+                <div class="kotak-hasil jual-box">
+                    <span>Total Omzet (Laba Kotor)</span>
+                    <strong id="totalLabaKotor">Rp 0</strong>
+                </div>
+            </div>
+
+            <button type="button" class="btn-reset" onclick="resetForm()">Reset Semua Data</button>
+        </section>
+    </div>
+
+    <!-- Modal Info Paket GRATIS -->
+    <div id="modalInfoGratis" onclick="if(event.target===this)tutupModalGratis()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.48); z-index:2500; align-items:center; justify-content:center; padding:16px;">
+        <div style="width:100%; max-width:380px; background:#ffffff; border:1px solid #bae6fd; border-radius:14px; padding:18px; box-shadow:0 14px 34px rgba(15,23,42,0.22); color:#0f172a;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+                <span style="font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc;">PAKET GRATIS</span>
+                <button type="button" onclick="tutupModalGratis()" style="border:none; background:transparent; color:#0369a1; font-size:20px; font-weight:700; cursor:pointer; line-height:1;">×</button>
+            </div>
+            <h3 style="margin:0 0 6px; font-size:17px; color:#0f172a;">Anda Menggunakan Paket GRATIS</h3>
+            <p id="teksModalGratis" style="margin:0 0 14px; font-size:13px; color:#475569; line-height:1.5;">
+                Fitur hitung HPP utama bisa digunakan. Fitur PRO (Simpan Resep, Simulasi Diskon, Riwayat Batch, dan Laporan PDF) akan aktif setelah paket PRO diaktifkan.
+            </p>
+            <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+                <button type="button" onclick="tutupModalGratis()" style="padding:8px 13px; border:1px solid #cbd5e1; border-radius:8px; background:#ffffff; color:#334155; font-size:12px; font-weight:700; cursor:pointer;">Tutup</button>
+                <button type="button" onclick="tutupModalGratis(); bukaMenuGarisTiga();" style="padding:8px 13px; border:none; border-radius:8px; background:#0284c7; color:#ffffff; font-size:12px; font-weight:700; cursor:pointer;">Lihat Menu &amp; PRO</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js?v=20261206-2"></script>
+</body>
+</html>

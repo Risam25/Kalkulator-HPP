@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+    <title>4. Unduh &amp; Bagikan Laporan PDF - Paket Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        body { margin: 0; padding: 0; background: #f8fafc; color: #0f172a; font-size: 14px; }
+        .topbar-pro {
+            position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; width: 100%; padding: 12px 16px;
+            background: linear-gradient(135deg, #38bdf8 0%, #e0f2fe 55%, #ffffff 100%);
+            border-bottom: 2px solid #bae6fd; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.14);
+        }
+        .kiri-bar { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+        .btn-garis-tiga {
+            flex-shrink: 0; width: 38px; height: 38px; border-radius: 9px; border: 1px solid #7dd3fc;
+            background: #ffffff; color: #0369a1; font-size: 19px; font-weight: 800;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .badge-paket { flex-shrink: 0; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; border: none; }
+        .nama-bar { font-size: 15px; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .btn-bar { flex-shrink: 0; padding: 9px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-sekunder { border: 1px solid #7dd3fc; background: #ffffff; color: #0369a1; }
+        .btn-primer { border: none; background: #0284c7; color: #ffffff; }
+        .wadah { width: 100%; max-width: 780px; margin: 0 auto; padding: 18px 16px 44px; }
+        .kartu-fitur { background: #ffffff; border: 1px solid #bae6fd; border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(2, 132, 199, 0.06); margin-bottom: 18px; }
+        .judul-fitur { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+        .judul-fitur h1, .judul-fitur h2 { margin: 0; font-size: 18px; color: #0369a1; }
+        .tag-pro { flex-shrink: 0; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #e0f2fe; color: #0284c7; border: 1px solid #7dd3fc; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+        label { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+        input, select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #ffffff; color: #0f172a; margin-bottom: 10px; }
+        .opsi-checkbox {
+            display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 9px;
+            background: #f8fafc; border: 1px solid #e2e8f0; font-size: 13px; font-weight: 600; color: #1e293b;
+            margin-bottom: 14px; cursor: pointer;
+        }
+        .opsi-checkbox input { width: 16px; height: 16px; margin: 0; cursor: pointer; flex-shrink: 0; }
+
+        .dokumen-laporan {
+            background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 24px;
+            color: #0f172a; line-height: 1.55;
+        }
+        .lap-kop {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+            padding-bottom: 14px; border-bottom: 2px solid #0284c7; margin-bottom: 18px;
+        }
+        .lap-kop-kiri { flex: 1; min-width: 220px; }
+        .lap-kop-kiri h3 { margin: 0 0 4px; font-size: 19px; font-weight: 800; color: #0f172a; letter-spacing: -0.2px; }
+        .lap-kop-kiri p { margin: 0; font-size: 13px; color: #475569; }
+        .lap-kop-kanan { text-align: right; font-size: 12.5px; color: #475569; white-space: nowrap; flex-shrink: 0; }
+        .lap-bagian { margin-bottom: 18px; }
+        .lap-subjudul {
+            font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+            color: #0369a1; margin: 0 0 10px; padding-bottom: 5px; border-bottom: 1px solid #e2e8f0;
+        }
+        .lap-ringkasan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 12px; }
+        .lap-kartu-angka { padding: 11px 13px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; }
+        .lap-kartu-angka span { display: block; font-size: 12px; color: #64748b; margin-bottom: 2px; }
+        .lap-kartu-angka strong { font-size: 16px; font-weight: 800; color: #0f172a; }
+        .lap-tabel { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+        .lap-tabel th, .lap-tabel td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+        .lap-tabel th { background: #f1f5f9; font-size: 12px; font-weight: 700; color: #334155; }
+        .lap-tabel td.angka, .lap-tabel th.angka { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .lap-tabel tr.baris-total td { font-weight: 800; background: #f0f9ff; color: #0369a1; border-top: 1.5px solid #bae6fd; }
+
+        .lap-rumus-list {
+            border-left: 3px solid #0284c7;
+            padding-left: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .lap-rumus-item { font-size: 13px; color: #1e293b; }
+        .lap-rumus-judul { font-weight: 700; color: #0f172a; margin-bottom: 2px; }
+        .lap-rumus-isi { color: #334155; font-variant-numeric: tabular-nums; }
+
+        .kartu-terkunci { background: #ffffff; border: 1px solid #bae6fd; border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(2, 132, 199, 0.06); }
+        #overlayMenuPro { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.38); z-index: 1998; }
+        #drawerMenuPro {
+            position: fixed; top: 0; left: 0; width: min(88vw, 340px); height: 100vh; background: #ffffff; color: #0f172a;
+            z-index: 1999; transform: translateX(-100%); transition: transform 0.22s ease;
+            box-shadow: 6px 0 24px rgba(2, 132, 199, 0.16); border-right: 1px solid #bae6fd; overflow-y: auto; padding: 16px;
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar-pro">
+        <div class="kiri-bar">
+            <button type="button" class="btn-garis-tiga" onclick="bukaMenuPro()" aria-label="Buka Menu">≡</button>
+            <span id="namaUserTop" class="nama-bar">Mode Tamu</span>
+            <button type="button" id="badgePaketTop" class="badge-paket" onclick="klikBadgePaketTop()" style="background:#e0f2fe;color:#0369a1;cursor:pointer;">GRATIS</button>
+        </div>
+        <div id="areaAuthTop"><a href="login.html" class="btn-bar btn-primer">Masuk / Daftar</a></div>
+    </header>
+
+    <div id="overlayMenuPro" onclick="tutupMenuPro()"></div>
+    <aside id="drawerMenuPro"></aside>
+
+    <main class="wadah">
+        <div id="areaKontenProAktif" style="display:none;">
+            <section id="kartuPengaturanLaporan" class="kartu-fitur">
+                <div class="judul-fitur">
+                    <h1>4. Unduh &amp; Bagikan Laporan PDF</h1>
+                    <span class="tag-pro">PRO</span>
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <label for="sumberDataLaporan">Sumber Data Otomatis</label>
+                        <select id="sumberDataLaporan" onchange="gantiSumberDataLaporan()">
+                            <option value="manual">Input Manual / Disesuaikan</option>
+                            <option value="resep">Ambil dari Resep Tersimpan</option>
+                            <option value="batch">Ambil dari Riwayat Batch</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label id="labelItemSumber" for="pilihItemSumber">Pilih Data Tersimpan</label>
+                        <select id="pilihItemSumber" onchange="muatItemSumberLaporan()" disabled>
+                            <option value="">-- Pilih Data --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <label for="lapNamaUsaha">Nama Usaha / Penjual (Opsional)</label>
+                        <input type="text" id="lapNamaUsaha" placeholder="Kosongkan jika tidak perlu" oninput="renderLaporanPDF()">
+                    </div>
+                    <div>
+                        <label for="lapNamaProduk">Nama Produk</label>
+                        <input type="text" id="lapNamaProduk" placeholder="Contoh: Pastel Seblak" oninput="renderLaporanPDF()">
+                    </div>
+                </div>
+
+                <div id="areaKomponen4">
+                    <div class="grid-2">
+                        <div>
+                            <label for="lapBahanBaku">Total Bahan Baku (Rp)</label>
+                            <input type="number" id="lapBahanBaku" value="0" min="0" oninput="renderLaporanPDF()">
+                        </div>
+                        <div>
+                            <label for="lapTenagaKerja">Biaya Tenaga Kerja (Rp)</label>
+                            <input type="number" id="lapTenagaKerja" value="0" min="0" oninput="renderLaporanPDF()">
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label for="lapOverhead">Biaya Overhead (Rp)</label>
+                            <input type="number" id="lapOverhead" value="0" min="0" oninput="renderLaporanPDF()">
+                        </div>
+                        <div>
+                            <label for="lapPenyusutan">Penyusutan Alat (Rp)</label>
+                            <input type="number" id="lapPenyusutan" value="0" min="0" oninput="renderLaporanPDF()">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="areaBiayaBatchGabungan" style="display:none;">
+                    <label for="lapBiayaBatchTotal">Total Biaya Produksi Batch (Rp)</label>
+                    <input type="number" id="lapBiayaBatchTotal" value="0" min="0" oninput="renderLaporanPDF()">
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <label for="lapJumlahUnit">Jumlah Produksi (Unit)</label>
+                        <input type="number" id="lapJumlahUnit" value="1" min="1" oninput="renderLaporanPDF()">
+                    </div>
+                    <div>
+                        <label for="lapMargin">Target Margin (%)</label>
+                        <input type="number" id="lapMargin" value="30" min="0" step="0.1" oninput="ubahMarginLaporan()">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="lapHargaJualManual">Tetapkan Harga Jual / Unit (Rp) <span style="font-weight:400;color:#64748b;">(kosongkan jika mengikuti Target Margin %)</span></label>
+                    <input type="number" id="lapHargaJualManual" placeholder="Kosongkan untuk hitung otomatis dari Margin %" min="0" oninput="renderLaporanPDF()">
+                </div>
+
+                <label class="opsi-checkbox">
+                    <input type="checkbox" id="sertakanRincianBiaya" checked onchange="renderLaporanPDF()">
+                    <span>Sertakan rincian komponen biaya &amp; langkah perhitungan matematika pada PDF</span>
+                </label>
+
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn-bar btn-primer" onclick="unduhLaporanPDF()">⬇️ Unduh PDF</button>
+                    <button type="button" class="btn-bar btn-sekunder" onclick="resetFormLaporan()">Reset Form</button>
+                </div>
+                <div id="statusUnduhPdf" style="margin-top:8px;font-size:12px;color:#0369a1;min-height:16px;"></div>
+            </section>
+
+            <section class="kartu-fitur">
+                <div id="judulPratinjauSection" class="judul-fitur">
+                    <h2>Pratinjau Dokumen Laporan</h2>
+                    <span class="tag-pro">SIAP UNDUH</span>
+                </div>
+
+                <div id="dokumenLaporanPDF" class="dokumen-laporan"></div>
+            </section>
+        </div>
+
+        <div id="kontenTerkunci" class="kartu-terkunci" style="display:none;">
+            <span class="tag-pro">KHUSUS PAKET PRO</span>
+            <h1 style="margin:8px 0 6px;font-size:18px;">4. Unduh &amp; Bagikan Laporan PDF Terkunci</h1>
+            <p style="margin:0 0 14px;font-size:13px;color:#475569;">Fitur ini khusus untuk akun berpaket <strong>PRO</strong>.</p>
+            <a href="login.html" class="btn-bar btn-primer">Masuk / Daftar Akun</a>
+        </div>
+    </main>
+
+    <script>
+        const URL_SUPABASE = 'https://lyozantctnxhkypwdifi.supabase.co';
+        const KEY_SUPABASE = 'sb_publishable_81opZ6D4NadcvycWI0B-qA_sBmg2ilM';
+        const dbAuth = window.supabase.createClient(URL_SUPABASE, KEY_SUPABASE);
+
+        const MENU_PRO_HALAMAN = [
+            { href: 'pro1.html', judul: '1. Simpan & Muat Ulang Resep / Produk', ket: 'Simpan komposisi bahan, tenaga kerja, overhead, dan margin per produk.' },
+            { href: 'pro2.html', judul: '2. Simulasi Diskon & Promo Aman', ket: 'Cek harga jual setelah diskon dan pastikan sisa laba per unit tetap aman.' },
+            { href: 'pro3.html', judul: '3. Riwayat / Catatan Batch Produksi', ket: 'Catat histori produksi batch untuk memantau perubahan HPP dan laba.' },
+            { href: 'pro4.html', judul: '4. Unduh & Bagikan Laporan PDF', ket: 'Ekspor ringkasan HPP, harga jual, dan laba ke PDF bersih siap bagikan.' }
+        ];
+
+        let userAktif = null;
+        let isProAktif = false;
+        let modeBiayaBatchGabungan = false;
+        let ringkasanLaporanTerakhir = null;
+
+        function rupiah(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0
+            }).format(Number(angka) || 0);
+        }
+
+        function angkaBulat(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                minimumFractionDigits: 0, maximumFractionDigits: 2
+            }).format(Number(angka) || 0);
+        }
+
+        function bukaMenuPro() {
+            renderMenuPro();
+            document.getElementById('overlayMenuPro').style.display = 'block';
+            document.getElementById('drawerMenuPro').style.transform = 'translateX(0)';
+        }
+
+        function tutupMenuPro() {
+            document.getElementById('drawerMenuPro').style.transform = 'translateX(-100%)';
+            document.getElementById('overlayMenuPro').style.display = 'none';
+        }
+
+        function klikBadgePaketTop() {
+            if (isProAktif) return;
+            bukaMenuPro();
+        }
+
+        function renderMenuPro() {
+            const drawer = document.getElementById('drawerMenuPro');
+            if (!drawer) return;
+            const namaTampil = userAktif
+                ? ((userAktif.user_metadata?.nama || '').trim() || (userAktif.email || '').split('@')[0] || 'Pengguna')
+                : 'Mode Tamu';
+            const badgeStyle = isProAktif
+                ? 'background:#0284c7;color:#ffffff;'
+                : 'background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;';
+
+            const blokAkun = userAktif
+                ? `<div style="padding:14px;border-radius:12px;background:linear-gradient(135deg,#e0f2fe 0%,#f0f9ff 65%,#ffffff 100%);border:1px solid #bae6fd;margin-bottom:14px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                        <span style="font-size:11px;font-weight:800;letter-spacing:0.4px;padding:3px 9px;border-radius:999px;${badgeStyle}">${isProAktif ? '★ PRO' : 'GRATIS'}</span>
+                        <button type="button" onclick="tutupMenuPro()" style="border:none;background:transparent;color:#0369a1;font-size:18px;font-weight:700;cursor:pointer;">×</button>
+                    </div>
+                    <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:10px;word-break:break-word;">${namaTampil}</div>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" onclick="tutupMenuPro();dbAuth.auth.signOut();" style="flex:1;padding:8px 10px;border:1px solid #7dd3fc;border-radius:8px;background:#ffffff;color:#0369a1;font-size:12px;font-weight:700;cursor:pointer;">Keluar</button>
+                        <a href="login.html" style="flex:1;text-align:center;padding:8px 10px;border-radius:8px;background:#0284c7;color:#ffffff;font-size:12px;font-weight:700;text-decoration:none;">Ganti Akun</a>
+                    </div>
+                </div>`
+                : `<div style="padding:14px;border-radius:12px;background:linear-gradient(135deg,#e0f2fe 0%,#f0f9ff 65%,#ffffff 100%);border:1px solid #bae6fd;margin-bottom:14px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                        <span style="font-size:11px;font-weight:800;letter-spacing:0.4px;padding:3px 9px;border-radius:999px;${badgeStyle}">GRATIS</span>
+                        <button type="button" onclick="tutupMenuPro()" style="border:none;background:transparent;color:#0369a1;font-size:18px;font-weight:700;cursor:pointer;">×</button>
+                    </div>
+                    <div style="font-size:15px;font-weight:800;color:#0f172a;margin-bottom:2px;">Masuk / Daftar</div>
+                    <div style="font-size:12px;color:#475569;margin-bottom:10px;">Paket saat ini: Gratis</div>
+                    <a href="login.html" style="display:block;text-align:center;padding:9px 12px;border-radius:8px;background:#0284c7;color:#ffffff;font-size:13px;font-weight:800;text-decoration:none;">Masuk / Daftar Akun</a>
+                </div>`;
+
+            const daftarItem = MENU_PRO_HALAMAN.map(item => {
+                const aktif = item.href === 'pro4.html';
+                return `<a href="${item.href}" style="display:block;text-decoration:none;padding:10px 12px;border-radius:10px;border:1px solid ${aktif ? '#0284c7' : '#e0f2fe'};background:${aktif ? '#f0f9ff' : '#f8fafc'};margin-bottom:8px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px;">
+                        <span style="font-size:13px;font-weight:700;color:#0f172a;">${item.judul}</span>
+                        <span style="flex-shrink:0;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:#e0f2fe;color:#0284c7;border:1px solid #7dd3fc;">${isProAktif ? 'PRO' : '🔒 PRO'}</span>
+                    </div>
+                    <div style="font-size:11px;color:#64748b;line-height:1.35;">${item.ket}</div>
+                </a>`;
+            }).join('');
+
+            drawer.innerHTML = `${blokAkun}
+                <div style="margin-bottom:14px;">
+                    <div style="font-size:11px;font-weight:800;color:#64748b;letter-spacing:0.5px;margin-bottom:6px;padding-left:4px;">MENU UTAMA</div>
+                    <a href="index.html" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:13px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:space-between;">
+                        <span>🧮 Hitung HPP</span><span style="font-size:12px;">›</span>
+                    </a>
+                </div>
+                <div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-left:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#0369a1;letter-spacing:0.5px;">FITUR PAKET PRO</span>
+                        <span style="font-size:10px;font-weight:800;color:#0284c7;background:#e0f2fe;padding:2px 7px;border-radius:999px;">PRO</span>
+                    </div>
+                    ${daftarItem}
+                </div>`;
+        }
+
+        function ambilDataLokalPro() {
+            const keys = userAktif ? [`hpp_pro_${userAktif.id}`, 'hpp_pro_guest'] : ['hpp_pro_guest'];
+            for (const k of keys) {
+                try {
+                    const p = JSON.parse(localStorage.getItem(k) || '{}');
+                    if ((Array.isArray(p.resep) && p.resep.length > 0) || (Array.isArray(p.batch) && p.batch.length > 0)) {
+                        return {
+                            resep: Array.isArray(p.resep) ? p.resep : [],
+                            batch: Array.isArray(p.batch) ? p.batch : []
+                        };
+                    }
+                } catch {}
+            }
+            return { resep: [], batch: [] };
+        }
+
+        function aturModeInputBiaya(pakaiGabungan) {
+            modeBiayaBatchGabungan = pakaiGabungan;
+            document.getElementById('areaKomponen4').style.display = pakaiGabungan ? 'none' : 'block';
+            document.getElementById('areaBiayaBatchGabungan').style.display = pakaiGabungan ? 'block' : 'none';
+        }
+
+        function gantiSumberDataLaporan() {
+            const sumber = document.getElementById('sumberDataLaporan')?.value || 'manual';
+            const sel = document.getElementById('pilihItemSumber');
+            const label = document.getElementById('labelItemSumber');
+            if (!sel || !label) return;
+
+            const data = ambilDataLokalPro();
+
+            if (sumber === 'resep') {
+                aturModeInputBiaya(false);
+                label.textContent = 'Pilih Resep Tersimpan';
+                sel.disabled = false;
+                sel.innerHTML = `<option value="">-- Pilih Resep (${data.resep.length}) --</option>` +
+                    data.resep.map((r, i) => `<option value="${i}">${r.nama || 'Produk'}</option>`).join('');
+            } else if (sumber === 'batch') {
+                label.textContent = 'Pilih Riwayat Batch';
+                sel.disabled = false;
+                sel.innerHTML = `<option value="">-- Pilih Batch (${data.batch.length}) --</option>` +
+                    data.batch.map((b, i) => `<option value="${i}">${b.nama || 'Produk Batch'} (${b.tanggal || '-'})</option>`).join('');
+            } else {
+                aturModeInputBiaya(false);
+                label.textContent = 'Pilih Data Tersimpan';
+                sel.disabled = true;
+                sel.innerHTML = `<option value="">-- Mode Input Manual --</option>`;
+            }
+        }
+
+        function muatItemSumberLaporan() {
+            const sumber = document.getElementById('sumberDataLaporan')?.value;
+            const idxStr = document.getElementById('pilihItemSumber')?.value;
+            if (!sumber || idxStr === '') return;
+
+            const idx = Number(idxStr);
+            const data = ambilDataLokalPro();
+
+            if (sumber === 'resep') {
+                const r = data.resep[idx];
+                if (!r) return;
+                aturModeInputBiaya(false);
+                const bahan = Array.isArray(r.bahanList) ? r.bahanList.reduce((a, b) => a + (Number(b.harga) || 0), 0) : 0;
+                const tenaga = (Number(r.jumlahKaryawan) || 0) * (Number(r.gajiPerKaryawan) || 0);
+                const overhead = Array.isArray(r.overheadList) ? r.overheadList.reduce((a, o) => a + (Number(o.biaya) || 0), 0) : 0;
+                const penyusutan = Array.isArray(r.penyusutanList) ? r.penyusutanList.reduce((a, p) => a + (Number(p.biayaPerProduksi) || 0), 0) : 0;
+                const unit = Math.max(1, Number(r.unit) || 1);
+
+                document.getElementById('lapNamaProduk').value = r.nama || '';
+                document.getElementById('lapBahanBaku').value = Math.round(bahan);
+                document.getElementById('lapTenagaKerja').value = Math.round(tenaga);
+                document.getElementById('lapOverhead').value = Math.round(overhead);
+                document.getElementById('lapPenyusutan').value = Math.round(penyusutan);
+                document.getElementById('lapJumlahUnit').value = unit;
+                document.getElementById('lapMargin').value = Number(r.margin) || 30;
+                document.getElementById('lapHargaJualManual').value = r.hargaJualManual != null ? Math.round(Number(r.hargaJualManual)) : '';
+            } else if (sumber === 'batch') {
+                const b = data.batch[idx];
+                if (!b) return;
+                const unit = Math.max(1, Number(b.unit) || 1);
+                const biaya = Math.max(0, Number(b.biaya) || 0);
+                const harga = Math.max(0, Number(b.harga) || 0);
+                const hpp = biaya / unit;
+                const margin = hpp > 0 ? Math.max(0, ((harga - hpp) / hpp) * 100) : 0;
+
+                const resepCocok = data.resep.find(r =>
+                    String(r.nama || '').trim().toLowerCase() === String(b.nama || '').trim().toLowerCase() &&
+                    Math.round(Number(r.biaya) || 0) === Math.round(biaya)
+                );
+
+                document.getElementById('lapNamaProduk').value = b.nama || 'Produk Batch';
+                document.getElementById('lapJumlahUnit').value = unit;
+                document.getElementById('lapMargin').value = Number(margin.toFixed(1));
+                document.getElementById('lapHargaJualManual').value = Math.round(harga);
+
+                if (resepCocok) {
+                    aturModeInputBiaya(false);
+                    const bahan = Array.isArray(resepCocok.bahanList) ? resepCocok.bahanList.reduce((a, x) => a + (Number(x.harga) || 0), 0) : 0;
+                    const tenaga = (Number(resepCocok.jumlahKaryawan) || 0) * (Number(resepCocok.gajiPerKaryawan) || 0);
+                    const overhead = Array.isArray(resepCocok.overheadList) ? resepCocok.overheadList.reduce((a, o) => a + (Number(o.biaya) || 0), 0) : 0;
+                    const penyusutan = Array.isArray(resepCocok.penyusutanList) ? resepCocok.penyusutanList.reduce((a, p) => a + (Number(p.biayaPerProduksi) || 0), 0) : 0;
+                    document.getElementById('lapBahanBaku').value = Math.round(bahan);
+                    document.getElementById('lapTenagaKerja').value = Math.round(tenaga);
+                    document.getElementById('lapOverhead').value = Math.round(overhead);
+                    document.getElementById('lapPenyusutan').value = Math.round(penyusutan);
+                } else {
+                    aturModeInputBiaya(true);
+                    document.getElementById('lapBiayaBatchTotal').value = Math.round(biaya);
+                }
+            }
+
+            renderLaporanPDF();
+        }
+
+        function ubahMarginLaporan() {
+            const manualEl = document.getElementById('lapHargaJualManual');
+            if (manualEl && manualEl.value !== '') {
+                manualEl.value = '';
+            }
+            renderLaporanPDF();
+        }
+
+        function resetFormLaporan() {
+            document.getElementById('sumberDataLaporan').value = 'manual';
+            gantiSumberDataLaporan();
+            document.getElementById('lapNamaUsaha').value = '';
+            document.getElementById('lapNamaProduk').value = '';
+            document.getElementById('lapBahanBaku').value = '0';
+            document.getElementById('lapTenagaKerja').value = '0';
+            document.getElementById('lapOverhead').value = '0';
+            document.getElementById('lapPenyusutan').value = '0';
+            document.getElementById('lapBiayaBatchTotal').value = '0';
+            document.getElementById('lapJumlahUnit').value = '1';
+            document.getElementById('lapMargin').value = '30';
+            document.getElementById('lapHargaJualManual').value = '';
+            document.getElementById('sertakanRincianBiaya').checked = true;
+            document.getElementById('statusUnduhPdf').textContent = '';
+            renderLaporanPDF();
+        }
+
+        function renderLaporanPDF() {
+            const el = document.getElementById('dokumenLaporanPDF');
+            if (!el) return;
+
+            const namaUsaha = (document.getElementById('lapNamaUsaha')?.value || '').trim();
+            const namaProduk = (document.getElementById('lapNamaProduk')?.value || '').trim() || 'Produk Anda';
+
+            const bahan = Math.max(0, parseFloat(document.getElementById('lapBahanBaku')?.value) || 0);
+            const tenaga = Math.max(0, parseFloat(document.getElementById('lapTenagaKerja')?.value) || 0);
+            const overhead = Math.max(0, parseFloat(document.getElementById('lapOverhead')?.value) || 0);
+            const penyusutan = Math.max(0, parseFloat(document.getElementById('lapPenyusutan')?.value) || 0);
+            const biayaBatchTotal = Math.max(0, parseFloat(document.getElementById('lapBiayaBatchTotal')?.value) || 0);
+
+            const totalBiaya = modeBiayaBatchGabungan ? biayaBatchTotal : (bahan + tenaga + overhead + penyusutan);
+            const unit = Math.max(1, parseFloat(document.getElementById('lapJumlahUnit')?.value) || 1);
+            const marginInput = Math.max(0, parseFloat(document.getElementById('lapMargin')?.value) || 0);
+
+            const manualRaw = document.getElementById('lapHargaJualManual')?.value ?? '';
+            const pakaiManual = manualRaw !== '' && !isNaN(parseFloat(manualRaw));
+
+            const hppPerUnit = totalBiaya / unit;
+
+            let hargaJualPerUnit = 0;
+            let labaPerUnit = 0;
+            let marginAktual = marginInput;
+            let labelSkemaHarga = `Target Margin ${angkaBulat(marginInput)}%`;
+
+            if (pakaiManual) {
+                hargaJualPerUnit = Math.max(0, parseFloat(manualRaw));
+                labaPerUnit = hargaJualPerUnit - hppPerUnit;
+                marginAktual = hppPerUnit > 0 ? ((labaPerUnit / hppPerUnit) * 100) : 0;
+                labelSkemaHarga = 'Harga Jual Ditetapkan';
+            } else {
+                labaPerUnit = hppPerUnit * (marginInput / 100);
+                hargaJualPerUnit = hppPerUnit + labaPerUnit;
+                marginAktual = marginInput;
+            }
+
+            const totalOmzet = hargaJualPerUnit * unit;
+            const totalLabaBersih = totalOmzet - totalBiaya;
+            const sertakanRincian = Boolean(document.getElementById('sertakanRincianBiaya')?.checked);
+            const tanggalCetak = new Date().toLocaleDateString('id-ID', {
+                day: '2-digit', month: 'long', year: 'numeric'
+            });
+
+            const barisSubKop = namaUsaha
+                ? `<strong>Usaha:</strong> ${namaUsaha} &bull; <strong>Produk:</strong> ${namaProduk}`
+                : `<strong>Produk:</strong> ${namaProduk}`;
+
+            const tabelBiayaHtml = modeBiayaBatchGabungan
+                ? `
+                    <tr><td>Total Biaya Produksi Batch (Tercatat Gabungan)</td><td class="angka">${rupiah(totalBiaya)}</td></tr>
+                    <tr class="baris-total"><td>Total Biaya Produksi</td><td class="angka">${rupiah(totalBiaya)}</td></tr>
+                `
+                : `
+                    <tr><td>Biaya Bahan Baku</td><td class="angka">${rupiah(bahan)}</td></tr>
+                    <tr><td>Biaya Tenaga Kerja Langsung</td><td class="angka">${rupiah(tenaga)}</td></tr>
+                    <tr><td>Biaya Overhead / Operasional</td><td class="angka">${rupiah(overhead)}</td></tr>
+                    <tr><td>Penyusutan Alat Produksi</td><td class="angka">${rupiah(penyusutan)}</td></tr>
+                    <tr class="baris-total"><td>Total Biaya Produksi</td><td class="angka">${rupiah(totalBiaya)}</td></tr>
+                `;
+
+            const langkah1Rumus = modeBiayaBatchGabungan
+                ? `Total Biaya Produksi Batch = ${rupiah(totalBiaya)}`
+                : `${rupiah(bahan)} + ${rupiah(tenaga)} + ${rupiah(overhead)} + ${rupiah(penyusutan)} = ${rupiah(totalBiaya)}`;
+
+            const langkah3Rumus = pakaiManual
+                ? `Harga Jual = ${rupiah(hargaJualPerUnit)} / unit • Laba per Unit = ${rupiah(hargaJualPerUnit)} - ${rupiah(hppPerUnit)} = ${rupiah(labaPerUnit)} (${angkaBulat(marginAktual)}%)`
+                : `Laba per Unit = ${angkaBulat(marginInput)}% x ${rupiah(hppPerUnit)} = ${rupiah(labaPerUnit)} • Harga Jual = ${rupiah(hppPerUnit)} + ${rupiah(labaPerUnit)} = ${rupiah(hargaJualPerUnit)} / unit`;
+
+            const langkah4Rumus = `Total Omzet = ${unit.toLocaleString('id-ID')} unit x ${rupiah(hargaJualPerUnit)} = ${rupiah(totalOmzet)} • Laba Bersih = ${rupiah(totalOmzet)} - ${rupiah(totalBiaya)} = ${rupiah(totalLabaBersih)}`;
+
+            ringkasanLaporanTerakhir = {
+                namaUsaha,
+                namaProduk,
+                tanggalCetak,
+                bahan,
+                tenaga,
+                overhead,
+                penyusutan,
+                totalBiaya,
+                unit,
+                hppPerUnit,
+                hargaJualPerUnit,
+                labaPerUnit,
+                marginAktual,
+                marginInput,
+                pakaiManual,
+                labelSkemaHarga,
+                totalOmzet,
+                totalLabaBersih,
+                sertakanRincian,
+                modeBiayaBatchGabungan,
+                langkah1Rumus,
+                langkah3Rumus,
+                langkah4Rumus
+            };
+
+            const blokRincianHtml = sertakanRincian ? `
+                <div class="lap-bagian">
+                    <div class="lap-subjudul">Rincian Komponen Biaya Produksi</div>
+                    <table class="lap-tabel">
+                        <thead>
+                            <tr>
+                                <th>Komponen Biaya</th>
+                                <th class="angka">Jumlah (Rp)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tabelBiayaHtml}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="lap-bagian">
+                    <div class="lap-subjudul">Langkah Perhitungan Matematika</div>
+                    <div class="lap-rumus-list">
+                        <div class="lap-rumus-item">
+                            <div class="lap-rumus-judul">1. Total Biaya Produksi</div>
+                            <div class="lap-rumus-isi">${langkah1Rumus}</div>
+                        </div>
+                        <div class="lap-rumus-item">
+                            <div class="lap-rumus-judul">2. Harga Pokok Produksi (HPP) per Unit</div>
+                            <div class="lap-rumus-isi">${rupiah(totalBiaya)} ÷ ${unit.toLocaleString('id-ID')} unit = ${rupiah(hppPerUnit)} / unit</div>
+                        </div>
+                        <div class="lap-rumus-item">
+                            <div class="lap-rumus-judul">3. Harga Jual &amp; Laba per Unit (${labelSkemaHarga})</div>
+                            <div class="lap-rumus-isi">${langkah3Rumus}</div>
+                        </div>
+                        <div class="lap-rumus-item">
+                            <div class="lap-rumus-judul">4. Total Omzet &amp; Laba Bersih Produksi</div>
+                            <div class="lap-rumus-isi">${langkah4Rumus}</div>
+                        </div>
+                    </div>
+                </div>
+            ` : '';
+
+            el.innerHTML = `
+                <div class="lap-kop">
+                    <div class="lap-kop-kiri">
+                        <h3>Laporan Analisis HPP &amp; Profitabilitas</h3>
+                        <p>${barisSubKop}</p>
+                    </div>
+                    <div class="lap-kop-kanan">
+                        <div><strong>Tanggal Cetak</strong></div>
+                        <div>${tanggalCetak}</div>
+                    </div>
+                </div>
+
+                <div class="lap-bagian">
+                    <div class="lap-subjudul">Ringkasan Hasil Utama</div>
+                    <div class="lap-ringkasan-grid">
+                        <div class="lap-kartu-angka">
+                            <span>HPP per Unit</span>
+                            <strong>${rupiah(hppPerUnit)}</strong>
+                        </div>
+                        <div class="lap-kartu-angka">
+                            <span>Harga Jual / Unit</span>
+                            <strong>${rupiah(hargaJualPerUnit)}</strong>
+                        </div>
+                        <div class="lap-kartu-angka">
+                            <span>Total Laba Bersih</span>
+                            <strong style="color:${totalLabaBersih >= 0 ? '#0369a1' : '#dc2626'};">${rupiah(totalLabaBersih)}</strong>
+                        </div>
+                    </div>
+                    <table class="lap-tabel">
+                        <tbody>
+                            <tr><td>Jumlah Produksi</td><td class="angka"><strong>${unit.toLocaleString('id-ID')} unit</strong></td></tr>
+                            <tr><td>Total Biaya Produksi</td><td class="angka"><strong>${rupiah(totalBiaya)}</strong></td></tr>
+                            <tr><td>Laba per Unit</td><td class="angka"><strong>${rupiah(labaPerUnit)} (${angkaBulat(marginAktual)}%)</strong></td></tr>
+                            <tr><td>Total Omzet (Penjualan)</td><td class="angka"><strong>${rupiah(totalOmzet)}</strong></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                ${blokRincianHtml}
+            `;
+        }
+
+        function unduhLaporanPDF() {
+            if (!isProAktif) return;
+            renderLaporanPDF();
+            const d = ringkasanLaporanTerakhir;
+            const statusEl = document.getElementById('statusUnduhPdf');
+
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                if (statusEl) statusEl.textContent = 'Library PDF belum termuat, membuka dialog cetak...';
+                window.print();
+                return;
+            }
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+                const pageW = doc.internal.pageSize.getWidth();
+                const pageH = doc.internal.pageSize.getHeight();
+                const marginX = 42;
+                const contentW = pageW - marginX * 2;
+                let y = 44;
+
+                function cekHalaman(butuhTinggi = 24) {
+                    if (y + butuhTinggi > pageH - 36) {
+                        doc.addPage();
+                        y = 44;
+                    }
+                }
+
+                // Kop Dokumen
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(16);
+                doc.setTextColor(15, 23, 42);
+                doc.text('Laporan Analisis HPP & Profitabilitas', marginX, y);
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9.5);
+                doc.setTextColor(71, 85, 105);
+                doc.text(`Tanggal: ${d.tanggalCetak}`, pageW - marginX, y, { align: 'right' });
+
+                y += 18;
+                doc.setFontSize(10.5);
+                doc.setTextColor(51, 65, 85);
+                const infoSub = d.namaUsaha
+                    ? `Usaha: ${d.namaUsaha}   |   Produk: ${d.namaProduk}`
+                    : `Produk: ${d.namaProduk}`;
+                doc.text(infoSub, marginX, y);
+
+                y += 10;
+                doc.setDrawColor(2, 132, 199);
+                doc.setLineWidth(1.5);
+                doc.line(marginX, y, pageW - marginX, y);
+                y += 22;
+
+                // Ringkasan Hasil Utama
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(11);
+                doc.setTextColor(3, 105, 161);
+                doc.text('RINGKASAN HASIL UTAMA', marginX, y);
+                y += 14;
+
+                const barisRingkasan = [
+                    ['HPP per Unit', rupiah(d.hppPerUnit)],
+                    ['Harga Jual per Unit', rupiah(d.hargaJualPerUnit)],
+                    ['Jumlah Produksi', `${d.unit.toLocaleString('id-ID')} unit`],
+                    ['Total Biaya Produksi', rupiah(d.totalBiaya)],
+                    ['Laba per Unit', `${rupiah(d.labaPerUnit)} (${angkaBulat(d.marginAktual)}%)`],
+                    ['Total Omzet (Penjualan)', rupiah(d.totalOmzet)],
+                    ['Total Laba Bersih', rupiah(d.totalLabaBersih)]
+                ];
+
+                doc.setFontSize(10);
+                barisRingkasan.forEach(([label, nilai], idx) => {
+                    cekHalaman(22);
+                    const isAkhir = idx === barisRingkasan.length - 1;
+                    if (isAkhir) {
+                        doc.setFillColor(240, 249, 255);
+                        doc.rect(marginX, y - 12, contentW, 20, 'F');
+                    }
+                    doc.setFont('helvetica', isAkhir ? 'bold' : 'normal');
+                    doc.setTextColor(isAkhir ? 3 : 30, isAkhir ? 105 : 41, isAkhir ? 161 : 59);
+                    doc.text(label, marginX + 6, y);
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.text(nilai, pageW - marginX - 6, y, { align: 'right' });
+
+                    doc.setDrawColor(226, 232, 240);
+                    doc.setLineWidth(0.5);
+                    doc.line(marginX, y + 7, pageW - marginX, y + 7);
+                    y += 21;
+                });
+
+                if (d.sertakanRincian) {
+                    y += 10;
+                    cekHalaman(30);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(11);
+                    doc.setTextColor(3, 105, 161);
+                    doc.text('RINCIAN KOMPONEN BIAYA PRODUKSI', marginX, y);
+                    y += 14;
+
+                    const barisBiaya = d.modeBiayaBatchGabungan
+                        ? [['Total Biaya Produksi Batch', rupiah(d.totalBiaya)]]
+                        : [
+                            ['Biaya Bahan Baku', rupiah(d.bahan)],
+                            ['Biaya Tenaga Kerja Langsung', rupiah(d.tenaga)],
+                            ['Biaya Overhead / Operasional', rupiah(d.overhead)],
+                            ['Penyusutan Alat Produksi', rupiah(d.penyusutan)]
+                        ];
+
+                    doc.setFontSize(10);
+                    barisBiaya.forEach(([label, nilai]) => {
+                        cekHalaman(20);
+                        doc.setFont('helvetica', 'normal');
+                        doc.setTextColor(30, 41, 59);
+                        doc.text(label, marginX + 6, y);
+                        doc.setFont('helvetica', 'bold');
+                        doc.text(nilai, pageW - marginX - 6, y, { align: 'right' });
+                        doc.setDrawColor(226, 232, 240);
+                        doc.line(marginX, y + 6, pageW - marginX, y + 6);
+                        y += 20;
+                    });
+
+                    // Total Biaya Produksi
+                    cekHalaman(22);
+                    doc.setFillColor(240, 249, 255);
+                    doc.rect(marginX, y - 12, contentW, 20, 'F');
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(3, 105, 161);
+                    doc.text('Total Biaya Produksi', marginX + 6, y);
+                    doc.text(rupiah(d.totalBiaya), pageW - marginX - 6, y, { align: 'right' });
+                    y += 26;
+
+                    // Langkah Perhitungan Matematika
+                    cekHalaman(30);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(11);
+                    doc.setTextColor(3, 105, 161);
+                    doc.text('LANGKAH PERHITUNGAN MATEMATIKA', marginX, y);
+                    y += 15;
+
+                    const langkahList = [
+                        ['1. Total Biaya Produksi', d.langkah1Rumus],
+                        ['2. HPP per Unit', `${rupiah(d.totalBiaya)} : ${d.unit.toLocaleString('id-ID')} unit = ${rupiah(d.hppPerUnit)} / unit`],
+                        [`3. Harga Jual & Laba per Unit (${d.labelSkemaHarga})`, d.langkah3Rumus],
+                        ['4. Total Omzet & Laba Bersih Produksi', d.langkah4Rumus]
+                    ];
+
+                    doc.setFontSize(9.8);
+                    langkahList.forEach(([judulLangkah, isiLangkah]) => {
+                        const wrapped = doc.splitTextToSize(isiLangkah, contentW - 14);
+                        const tinggiBlok = 14 + (wrapped.length * 13) + 8;
+                        cekHalaman(tinggiBlok);
+
+                        doc.setDrawColor(2, 132, 199);
+                        doc.setLineWidth(2);
+                        doc.line(marginX, y - 9, marginX, y + (wrapped.length * 13) - 2);
+
+                        doc.setFont('helvetica', 'bold');
+                        doc.setTextColor(15, 23, 42);
+                        doc.text(judulLangkah, marginX + 10, y);
+                        y += 13;
+
+                        doc.setFont('helvetica', 'normal');
+                        doc.setTextColor(51, 65, 85);
+                        doc.text(wrapped, marginX + 10, y);
+                        y += (wrapped.length * 13) + 8;
+                    });
+                }
+
+                const namaFileAman = (d.namaProduk || 'Laporan-HPP')
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-+|-+$/g, '') || 'laporan-hpp';
+                const namaFile = `laporan-hpp-${namaFileAman}.pdf`;
+
+                doc.save(namaFile);
+                if (statusEl) {
+                    statusEl.textContent = `File "${namaFile}" berhasil diunduh.`;
+                }
+            } catch (err) {
+                console.error('Gagal membuat PDF:', err);
+                if (statusEl) {
+                    statusEl.textContent = 'Gagal mengunduh file PDF langsung.';
+                }
+            }
+        }
+
+        async function cekPaketPro(user) {
+            if (!user) return 'Gratis';
+            const { data, error } = await dbAuth.from('langganan').select('status, berlaku_sampai').eq('user_id', user.id).maybeSingle();
+            if (error || !data) return 'Gratis';
+            const statusBersih = String(data.status || '').trim().toLowerCase();
+            const masihAktif = !data.berlaku_sampai || new Date(data.berlaku_sampai) > new Date();
+            return (statusBersih === 'pro' && masihAktif) ? 'Pro' : 'Gratis';
+        }
+
+        async function perbaruiHalaman(user) {
+            userAktif = user || null;
+            isProAktif = (await cekPaketPro(userAktif)) === 'Pro';
+
+            const badge = document.getElementById('badgePaketTop');
+            const namaTop = document.getElementById('namaUserTop');
+            const authTop = document.getElementById('areaAuthTop');
+
+            if (userAktif) {
+                namaTop.textContent = (userAktif.user_metadata?.nama || '').trim() || (userAktif.email || '').split('@')[0] || 'Pengguna';
+                badge.textContent = isProAktif ? '★ PRO' : 'GRATIS';
+                badge.style.background = isProAktif ? '#0284c7' : '#e0f2fe';
+                badge.style.color = isProAktif ? '#ffffff' : '#0369a1';
+                badge.style.border = isProAktif ? 'none' : '1px solid #7dd3fc';
+                badge.style.cursor = isProAktif ? 'default' : 'pointer';
+                authTop.innerHTML = `<button type="button" class="btn-bar btn-sekunder" onclick="dbAuth.auth.signOut()">Keluar</button>`;
+            } else {
+                namaTop.textContent = 'Mode Tamu';
+                badge.textContent = 'GRATIS';
+                badge.style.background = '#e0f2fe';
+                badge.style.color = '#0369a1';
+                badge.style.border = '1px solid #7dd3fc';
+                badge.style.cursor = 'pointer';
+                authTop.innerHTML = `<a href="login.html" class="btn-bar btn-primer">Masuk / Daftar</a>`;
+            }
+
+            document.getElementById('areaKontenProAktif').style.display = isProAktif ? 'block' : 'none';
+            document.getElementById('kontenTerkunci').style.display = isProAktif ? 'none' : 'block';
+
+            if (isProAktif) {
+                gantiSumberDataLaporan();
+                renderLaporanPDF();
+            }
+            renderMenuPro();
+        }
+
+        dbAuth.auth.onAuthStateChange((_e, s) => perbaruiHalaman(s?.user || null));
+        (async () => {
+            const { data } = await dbAuth.auth.getSession();
+            await perbaruiHalaman(data?.session?.user || null);
+        })();
+    </script>
+</body>
+</html>

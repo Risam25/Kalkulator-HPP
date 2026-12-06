@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Resep Tersimpan - Paket Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; padding: 0; background: #f8fafc; color: #0f172a; }
+        .topbar-pro {
+            position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; width: 100%; padding: 12px 16px;
+            background: linear-gradient(135deg, #38bdf8 0%, #e0f2fe 55%, #ffffff 100%);
+            border-bottom: 2px solid #bae6fd; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.14);
+        }
+        .kiri-bar { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+        .btn-garis-tiga {
+            flex-shrink: 0; width: 36px; height: 36px; border-radius: 9px; border: 1px solid #7dd3fc;
+            background: #ffffff; color: #0369a1; font-size: 18px; font-weight: 800;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .badge-paket { flex-shrink: 0; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; border: none; }
+        .nama-bar { font-size: 14px; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .btn-bar { flex-shrink: 0; padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+        .btn-sekunder { border: 1px solid #7dd3fc; background: #ffffff; color: #0369a1; }
+        .btn-primer { border: none; background: #0284c7; color: #ffffff; }
+        .wadah { max-width: 860px; margin: 0 auto; padding: 18px 16px 40px; }
+        .kartu-tabel { background: #ffffff; border: 1px solid #bae6fd; border-radius: 14px; padding: 16px; box-shadow: 0 2px 10px rgba(2, 132, 199, 0.06); }
+        .kepala-tabel { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+        .kepala-tabel h1 { margin: 0; font-size: 17px; color: #0369a1; }
+        .tag-pro { flex-shrink: 0; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #e0f2fe; color: #0284c7; border: 1px solid #7dd3fc; }
+        .bungkus-tabel { width: 100%; overflow-x: auto; border: 1px solid #e0f2fe; border-radius: 10px; }
+        table { width: 100%; border-collapse: collapse; min-width: 620px; background: #ffffff; font-size: 13px; }
+        th { background: #f0f9ff; color: #0369a1; font-weight: 800; text-align: left; padding: 10px 12px; border-bottom: 1px solid #bae6fd; white-space: nowrap; }
+        td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: #0f172a; vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        .btn-muat { padding: 6px 10px; border-radius: 7px; border: none; background: #0284c7; color: #ffffff; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .btn-hapus-resep { padding: 6px 10px; border-radius: 7px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .info-muat { margin-top: 10px; font-size: 12px; color: #0369a1; min-height: 16px; }
+        .kartu-terkunci { background: #ffffff; border: 1px solid #bae6fd; border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(2, 132, 199, 0.06); }
+        #overlayMenuPro { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.38); z-index: 1998; }
+        #drawerMenuPro {
+            position: fixed; top: 0; left: 0; width: min(88vw, 340px); height: 100vh; background: #ffffff; color: #0f172a;
+            z-index: 1999; transform: translateX(-100%); transition: transform 0.22s ease;
+            box-shadow: 6px 0 24px rgba(2, 132, 199, 0.16); border-right: 1px solid #bae6fd; overflow-y: auto; padding: 16px;
+        }
+        #popupKonfirmasiHapus {
+            display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 2100;
+            align-items: center; justify-content: center; padding: 16px;
+        }
+        .kotak-popup { width: 100%; max-width: 360px; background: #ffffff; border: 1px solid #bae6fd; border-radius: 14px; padding: 18px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18); }
+        .kotak-popup h2 { margin: 0 0 6px; font-size: 16px; color: #0f172a; }
+        .kotak-popup p { margin: 0 0 14px; font-size: 13px; color: #475569; line-height: 1.45; }
+        .popup-tombol { display: flex; justify-content: flex-end; gap: 8px; }
+    </style>
+</head>
+<body>
+    <header class="topbar-pro">
+        <div class="kiri-bar">
+            <button type="button" class="btn-garis-tiga" onclick="bukaMenuPro()" aria-label="Buka Menu">≡</button>
+            <span id="namaUserTop" class="nama-bar">Mode Tamu</span>
+            <button type="button" id="badgePaketTop" class="badge-paket" onclick="klikBadgePaketTop()" style="background:#e0f2fe;color:#0369a1;cursor:pointer;">GRATIS</button>
+        </div>
+        <div id="areaAuthTop"><a href="login.html" class="btn-bar btn-primer">Masuk / Daftar</a></div>
+    </header>
+
+    <div id="overlayMenuPro" onclick="tutupMenuPro()"></div>
+    <aside id="drawerMenuPro"></aside>
+
+    <div id="popupKonfirmasiHapus">
+        <div class="kotak-popup">
+            <h2>Konfirmasi Hapus Resep</h2>
+            <p id="teksKonfirmasiHapus">Yakin ingin menghapus resep ini dari daftar tersimpan?</p>
+            <div class="popup-tombol">
+                <button type="button" class="btn-bar btn-sekunder" onclick="tutupPopupHapus()">Batal</button>
+                <button type="button" id="tombolYakinHapus" class="btn-hapus-resep" style="padding:7px 14px;font-size:12px;">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="wadah">
+        <section id="kontenProAktif" class="kartu-tabel" style="display:none;">
+            <div class="kepala-tabel">
+                <h1>Daftar Produk / Resep Tersimpan</h1>
+                <span class="tag-pro">PRO</span>
+            </div>
+
+            <div class="bungkus-tabel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Nama Produk / Resep</th>
+                            <th>HPP per Unit</th>
+                            <th>Laba Bersih</th>
+                            <th>Muat Ulang</th>
+                            <th>Hapus</th>
+                        </tr>
+                    </thead>
+                    <tbody id="isiTabelResep"></tbody>
+                </table>
+            </div>
+            <div id="infoMuatResep" class="info-muat"></div>
+        </section>
+
+        <div id="kontenTerkunci" class="kartu-terkunci" style="display:none;">
+            <span class="tag-pro">KHUSUS PAKET PRO</span>
+            <h1 style="margin:8px 0 6px;font-size:18px;">Daftar Produk / Resep Tersimpan Terkunci</h1>
+            <p style="margin:0 0 14px;font-size:13px;color:#475569;">Fitur ini khusus untuk akun berpaket <strong>PRO</strong>.</p>
+            <a href="login.html" class="btn-bar btn-primer">Masuk / Daftar Akun</a>
+        </div>
+    </main>
+
+    <script>
+        const URL_SUPABASE = 'https://lyozantctnxhkypwdifi.supabase.co';
+        const KEY_SUPABASE = 'sb_publishable_81opZ6D4NadcvycWI0B-qA_sBmg2ilM';
+        const dbAuth = window.supabase.createClient(URL_SUPABASE, KEY_SUPABASE);
+
+        const MENU_PRO_HALAMAN = [
+            { href: 'pro1.html', judul: '1. Simpan & Muat Ulang Resep / Produk', ket: 'Kelola daftar produk/resep tersimpan, muat ulang, atau hapus.' },
+            { href: 'pro2.html', judul: '2. Simulasi Diskon & Promo Aman', ket: 'Cek harga jual setelah diskon dan pastikan sisa laba per unit tetap aman.' },
+            { href: 'pro3.html', judul: '3. Riwayat / Catatan Batch Produksi', ket: 'Catat histori produksi batch untuk memantau perubahan HPP dan laba.' },
+            { href: 'pro4.html', judul: '4. Unduh & Bagikan Laporan PDF', ket: 'Ekspor ringkasan HPP, harga jual, dan laba ke PDF bersih siap bagikan.' }
+        ];
+
+        let userAktif = null;
+        let isProAktif = false;
+        let idResepAkanDihapus = null;
+
+        function rupiah(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0
+            }).format(Number(angka) || 0);
+        }
+
+        function kunciStorage() {
+            return userAktif ? `hpp_pro_${userAktif.id}` : 'hpp_pro_guest';
+        }
+
+        function ambilDataLokal() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(kunciStorage()) || '{}');
+                return {
+                    resep: Array.isArray(parsed.resep) ? parsed.resep : [],
+                    batch: Array.isArray(parsed.batch) ? parsed.batch : []
+                };
+            } catch {
+                return { resep: [], batch: [] };
+            }
+        }
+
+        function simpanDataLokal(data) {
+            localStorage.setItem(kunciStorage(), JSON.stringify(data));
+        }
+
+        function hitungAngkaResep(r) {
+            const unit = Math.max(1, Number(r.unit) || 1);
+            const totalBahan = Array.isArray(r.bahanList)
+                ? r.bahanList.reduce((acc, b) => acc + (Number(b.harga) || 0), 0)
+                : 0;
+            const totalTenaga = (Number(r.jumlahKaryawan) || 0) * (Number(r.gajiPerKaryawan) || 0);
+            const totalOverhead = Array.isArray(r.overheadList)
+                ? r.overheadList.reduce((acc, o) => acc + (Number(o.biaya) || 0), 0)
+                : 0;
+            const biaya = (totalBahan + totalTenaga + totalOverhead) > 0
+                ? (totalBahan + totalTenaga + totalOverhead)
+                : Math.max(0, Number(r.biaya) || 0);
+            const margin = Math.max(0, Number(r.margin) || 0);
+            const hppUnit = biaya / unit;
+            const hargaJual = hppUnit * (1 + margin / 100);
+            const labaBersih = (hargaJual * unit) - biaya;
+            return { unit, biaya, margin, hppUnit, hargaJual, labaBersih };
+        }
+
+        function muatUlangResep(id) {
+            if (!isProAktif) return;
+            const item = ambilDataLokal().resep.find(r => r.id === id);
+            if (!item) return;
+
+            localStorage.setItem('hpp_resep_muat_ulang', JSON.stringify(item));
+            document.getElementById('infoMuatResep').textContent = `Memuat ulang resep "${item.nama}" ke kalkulator...`;
+            window.location.href = 'index.html';
+        }
+
+        function bukaPopupHapus(id, nama) {
+            if (!isProAktif) return;
+            idResepAkanDihapus = id;
+            document.getElementById('teksKonfirmasiHapus').textContent = `Yakin ingin menghapus resep "${nama}"? Tindakan ini tidak bisa dibatalkan.`;
+            document.getElementById('popupKonfirmasiHapus').style.display = 'flex';
+        }
+
+        function tutupPopupHapus() {
+            idResepAkanDihapus = null;
+            document.getElementById('popupKonfirmasiHapus').style.display = 'none';
+        }
+
+        document.getElementById('tombolYakinHapus').addEventListener('click', () => {
+            if (idResepAkanDihapus === null) return;
+            const data = ambilDataLokal();
+            data.resep = data.resep.filter(r => r.id !== idResepAkanDihapus);
+            simpanDataLokal(data);
+            tutupPopupHapus();
+            renderTabelResep();
+        });
+
+        function renderTabelResep() {
+            const tbody = document.getElementById('isiTabelResep');
+            const data = ambilDataLokal();
+
+            if (!data.resep.length) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="text-align:center;color:#64748b;padding:18px;">
+                            Belum ada produk / resep yang tersimpan.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = data.resep.map((r, index) => {
+                const hitung = hitungAngkaResep(r);
+                const namaAman = String(r.nama || 'Produk').replace(/'/g, "\\'");
+                return `
+                    <tr>
+                        <td><strong>${index + 1}</strong></td>
+                        <td><strong>${r.nama || 'Produk'}</strong></td>
+                        <td>${rupiah(hitung.hppUnit)}</td>
+                        <td><strong style="color:#0369a1;">${rupiah(hitung.labaBersih)}</strong></td>
+                        <td><button type="button" class="btn-muat" onclick="muatUlangResep(${r.id})">Muat Ulang</button></td>
+                        <td><button type="button" class="btn-hapus-resep" onclick="bukaPopupHapus(${r.id}, '${namaAman}')">Hapus</button></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function bukaMenuPro() {
+            renderMenuPro();
+            document.getElementById('overlayMenuPro').style.display = 'block';
+            document.getElementById('drawerMenuPro').style.transform = 'translateX(0)';
+        }
+
+        function tutupMenuPro() {
+            document.getElementById('drawerMenuPro').style.transform = 'translateX(-100%)';
+            document.getElementById('overlayMenuPro').style.display = 'none';
+        }
+
+        function klikBadgePaketTop() {
+            if (isProAktif) return;
+            bukaMenuPro();
+        }
+
+        function renderMenuPro() {
+            const drawer = document.getElementById('drawerMenuPro');
+            const namaTampil = userAktif
+                ? ((userAktif.user_metadata?.nama || '').trim() || (userAktif.email || '').split('@')[0] || 'Pengguna')
+                : 'Mode Tamu';
+            const badgeStyle = isProAktif
+                ? 'background:#0284c7;color:#ffffff;'
+                : 'background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;';
+
+            const blokAkun = userAktif
+                ? `<div style="padding:14px;border-radius:12px;background:linear-gradient(135deg,#e0f2fe 0%,#f0f9ff 65%,#ffffff 100%);border:1px solid #bae6fd;margin-bottom:14px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                        <span style="font-size:11px;font-weight:800;letter-spacing:0.4px;padding:3px 9px;border-radius:999px;${badgeStyle}">${isProAktif ? '★ PRO' : 'GRATIS'}</span>
+                        <button type="button" onclick="tutupMenuPro()" style="border:none;background:transparent;color:#0369a1;font-size:18px;font-weight:700;cursor:pointer;">×</button>
+                    </div>
+                    <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:10px;word-break:break-word;">${namaTampil}</div>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" onclick="tutupMenuPro();dbAuth.auth.signOut();" style="flex:1;padding:8px 10px;border:1px solid #7dd3fc;border-radius:8px;background:#ffffff;color:#0369a1;font-size:12px;font-weight:700;cursor:pointer;">Keluar</button>
+                        <a href="login.html" style="flex:1;text-align:center;padding:8px 10px;border-radius:8px;background:#0284c7;color:#ffffff;font-size:12px;font-weight:700;text-decoration:none;">Ganti Akun</a>
+                    </div>
+                </div>`
+                : `<div style="padding:14px;border-radius:12px;background:linear-gradient(135deg,#e0f2fe 0%,#f0f9ff 65%,#ffffff 100%);border:1px solid #bae6fd;margin-bottom:14px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                        <span style="font-size:11px;font-weight:800;letter-spacing:0.4px;padding:3px 9px;border-radius:999px;${badgeStyle}">GRATIS</span>
+                        <button type="button" onclick="tutupMenuPro()" style="border:none;background:transparent;color:#0369a1;font-size:18px;font-weight:700;cursor:pointer;">×</button>
+                    </div>
+                    <div style="font-size:15px;font-weight:800;color:#0f172a;margin-bottom:2px;">Masuk / Daftar</div>
+                    <div style="font-size:12px;color:#475569;margin-bottom:10px;">Paket saat ini: Gratis</div>
+                    <a href="login.html" style="display:block;text-align:center;padding:9px 12px;border-radius:8px;background:#0284c7;color:#ffffff;font-size:13px;font-weight:800;text-decoration:none;">Masuk / Daftar Akun</a>
+                </div>`;
+
+            const daftarItem = MENU_PRO_HALAMAN.map(item => {
+                const aktif = item.href === 'pro1.html';
+                return `<a href="${item.href}" style="display:block;text-decoration:none;padding:10px 12px;border-radius:10px;border:1px solid ${aktif ? '#0284c7' : '#e0f2fe'};background:${aktif ? '#f0f9ff' : '#f8fafc'};margin-bottom:8px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px;">
+                        <span style="font-size:13px;font-weight:700;color:#0f172a;">${item.judul}</span>
+                        <span style="flex-shrink:0;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:#e0f2fe;color:#0284c7;border:1px solid #7dd3fc;">${isProAktif ? 'PRO' : '🔒 PRO'}</span>
+                    </div>
+                    <div style="font-size:11px;color:#64748b;line-height:1.35;">${item.ket}</div>
+                </a>`;
+            }).join('');
+
+            drawer.innerHTML = `${blokAkun}
+                <div style="margin-bottom:14px;">
+                    <div style="font-size:11px;font-weight:800;color:#64748b;letter-spacing:0.5px;margin-bottom:6px;padding-left:4px;">MENU UTAMA</div>
+                    <a href="index.html" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:13px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:space-between;">
+                        <span>🧮 Hitung HPP</span><span style="font-size:12px;">›</span>
+                    </a>
+                </div>
+                <div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-left:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#0369a1;letter-spacing:0.5px;">FITUR PAKET PRO</span>
+                        <span style="font-size:10px;font-weight:800;color:#0284c7;background:#e0f2fe;padding:2px 7px;border-radius:999px;">PRO</span>
+                    </div>
+                    ${daftarItem}
+                </div>`;
+        }
+
+        async function cekPaketPro(user) {
+            if (!user) return 'Gratis';
+            const { data, error } = await dbAuth.from('langganan').select('status, berlaku_sampai').eq('user_id', user.id).maybeSingle();
+            if (error || !data) return 'Gratis';
+            const statusBersih = String(data.status || '').trim().toLowerCase();
+            const masihAktif = !data.berlaku_sampai || new Date(data.berlaku_sampai) > new Date();
+            return (statusBersih === 'pro' && masihAktif) ? 'Pro' : 'Gratis';
+        }
+
+        async function perbaruiHalaman(user) {
+            userAktif = user || null;
+            isProAktif = (await cekPaketPro(userAktif)) === 'Pro';
+
+            const badge = document.getElementById('badgePaketTop');
+            const namaTop = document.getElementById('namaUserTop');
+            const authTop = document.getElementById('areaAuthTop');
+
+            if (userAktif) {
+                namaTop.textContent = (userAktif.user_metadata?.nama || '').trim() || (userAktif.email || '').split('@')[0] || 'Pengguna';
+                badge.textContent = isProAktif ? '★ PRO' : 'GRATIS';
+                badge.style.background = isProAktif ? '#0284c7' : '#e0f2fe';
+                badge.style.color = isProAktif ? '#ffffff' : '#0369a1';
+                badge.style.border = isProAktif ? 'none' : '1px solid #7dd3fc';
+                badge.style.cursor = isProAktif ? 'default' : 'pointer';
+                authTop.innerHTML = `<button type="button" class="btn-bar btn-sekunder" onclick="dbAuth.auth.signOut()">Keluar</button>`;
+            } else {
+                namaTop.textContent = 'Mode Tamu';
+                badge.textContent = 'GRATIS';
+                badge.style.background = '#e0f2fe';
+                badge.style.color = '#0369a1';
+                badge.style.border = '1px solid #7dd3fc';
+                badge.style.cursor = 'pointer';
+                authTop.innerHTML = `<a href="login.html" class="btn-bar btn-primer">Masuk / Daftar</a>`;
+            }
+
+            document.getElementById('kontenProAktif').style.display = isProAktif ? 'block' : 'none';
+            document.getElementById('kontenTerkunci').style.display = isProAktif ? 'none' : 'block';
+
+            if (isProAktif) renderTabelResep();
+            renderMenuPro();
+        }
+
+        dbAuth.auth.onAuthStateChange((_e, s) => perbaruiHalaman(s?.user || null));
+        (async () => { const { data } = await dbAuth.auth.getSession(); await perbaruiHalaman(data?.session?.user || null); })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2. Simulasi Diskon - Paket Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; padding: 0; background: #f8fafc; color: #0f172a; }
+        .topbar-pro {
+            position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; width: 100%; padding: 12px 16px;
+            background: linear-gradient(135deg, #38bdf8 0%, #e0f2fe 55%, #ffffff 100%);
+            border-bottom: 2px solid #bae6fd; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.14);
+        }
+        .kiri-bar { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+        .btn-garis-tiga {
+            flex-shrink: 0; width: 36px; height: 36px; border-radius: 9px; border: 1px solid #7dd3fc;
+            background: #ffffff; color: #0369a1; font-size: 18px; font-weight: 800;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .badge-paket { flex-shrink: 0; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; border: none; }
+        .nama-bar { font-size: 14px; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .btn-bar { flex-shrink: 0; padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+        .btn-sekunder { border: 1px solid #7dd3fc; background: #ffffff; color: #0369a1; }
+        .btn-primer { border: none; background: #0284c7; color: #ffffff; }
+        .wadah { max-width: 720px; margin: 0 auto; padding: 18px 16px 40px; }
+        .kartu-fitur { background: #ffffff; border: 1px solid #bae6fd; border-radius: 14px; padding: 18px; box-shadow: 0 2px 10px rgba(2, 132, 199, 0.06); }
+        .judul-fitur { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+        .judul-fitur h1 { margin: 0; font-size: 17px; color: #0369a1; }
+        .tag-pro { flex-shrink: 0; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #e0f2fe; color: #0284c7; border: 1px solid #7dd3fc; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+        label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+        input, select { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #ffffff; color: #0f172a; margin-bottom: 10px; }
+        .kotak-hasil { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 12px; font-size: 13px; color: #0f172a; }
+        .kartu-terkunci { background: #ffffff; border: 1px solid #bae6fd; border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(2, 132, 199, 0.06); }
+        #overlayMenuPro { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.38); z-index: 1998; }
+        #drawerMenuPro {
+            position: fixed; top: 0; left: 0; width: min(88vw, 340px); height: 100vh; background: #ffffff; color: #0f172a;
+            z-index: 1999; transform: translateX(-100%); transition: transform 0.22s ease;
+            box-shadow: 6px 0 24px rgba(2, 132, 199, 0.16); border-right: 1px solid #bae6fd; overflow-y: auto; padding: 16px;
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar-pro">
+        <div class="kiri-bar">
+            <button type="button" class="btn-garis-tiga" onclick="bukaMenuPro()" aria-label="Buka Menu">≡</button>
+            <span id="namaUserTop" class="nama-bar">Mode Tamu</span>
+            <button type="button" id="badgePaketTop" class="badge-paket" onclick="klikBadgePaketTop()" style="background:#e0f2fe;color:#0369a1;cursor:pointer;">GRATIS</button>
+        </div>
+        <div id="areaAuthTop"><a href="login.html" class="btn-bar btn-primer">Masuk / Daftar</a></div>
+    </header>
+
+    <div id="overlayMenuPro" onclick="tutupMenuPro()"></div>
+    <aside id="drawerMenuPro"></aside>
+
+    <main class="wadah">
+        <section id="kontenProAktif" class="kartu-fitur" style="display:none;">
+            <div class="judul-fitur">
+                <h1>2. Simulasi Diskon &amp; Promo Aman</h1>
+                <span class="tag-pro">PRO</span>
+            </div>
+
+            <div>
+                <label for="pilihResepDiskon">Ambil Data dari Resep Tersimpan</label>
+                <select id="pilihResepDiskon" onchange="isiDariResepDiskon()">
+                    <option value="">-- Pilih Resep Tersimpan --</option>
+                </select>
+            </div>
+
+            <!-- Langkah 1: Tetapkan HPP & Target Laba (%) / Harga Jual Normal -->
+            <div style="padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:800;color:#0369a1;margin-bottom:8px;">LANGKAH 1: TETAPKAN LABA / HARGA JUAL NORMAL</div>
+                <div class="grid-2">
+                    <div>
+                        <label for="diskonHppUnit">HPP per Unit (Rp)</label>
+                        <input type="number" id="diskonHppUnit" value="5000" min="0" oninput="ubahHppAtauMarginDiskon()">
+                    </div>
+                    <div>
+                        <label for="diskonTargetLabaPersen">Target Laba / Keuntungan (%)</label>
+                        <input type="number" id="diskonTargetLabaPersen" value="50" min="0" step="0.1" oninput="ubahHppAtauMarginDiskon()">
+                    </div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+                    <button type="button" class="btn-bar btn-sekunder" onclick="setMarginCepatDiskon(20)">Laba 20%</button>
+                    <button type="button" class="btn-bar btn-sekunder" onclick="setMarginCepatDiskon(30)">Laba 30%</button>
+                    <button type="button" class="btn-bar btn-sekunder" onclick="setMarginCepatDiskon(50)">Laba 50%</button>
+                </div>
+                <div>
+                    <label for="diskonHargaNormal">Harga Jual Normal (Rp) <span style="font-weight:400;color:#64748b;">(otomatis dari Laba %, atau ketik manual)</span></label>
+                    <input type="number" id="diskonHargaNormal" value="7500" min="0" oninput="ubahHargaNormalManual()" style="margin-bottom:4px;">
+                    <div id="infoLabaNormalUnit" style="font-size:12px;color:#0369a1;font-weight:600;">Laba Normal: Rp 2.500 / unit (50%)</div>
+                </div>
+            </div>
+
+            <!-- Langkah 2: Simulasi Potongan Diskon -->
+            <div style="font-size:12px;font-weight:800;color:#0369a1;margin-bottom:6px;">LANGKAH 2: ATUR POTONGAN DISKON</div>
+            <div>
+                <label for="diskonPersenInput">Potongan Diskon (%)</label>
+                <div style="display:flex;gap:8px;margin-bottom:10px;">
+                    <button type="button" class="btn-bar btn-sekunder" onclick="setDiskonCepat(15)">15%</button>
+                    <button type="button" class="btn-bar btn-sekunder" onclick="setDiskonCepat(20)">20%</button>
+                    <button type="button" class="btn-bar btn-sekunder" onclick="setDiskonCepat(25)">25%</button>
+                </div>
+                <input type="number" id="diskonPersenInput" value="15" min="0" max="100" oninput="hitungDiskonPro()">
+            </div>
+            <div class="grid-2">
+                <div><label for="diskonJumlahUnit">Jumlah Produk yang Mau Didiskon</label><input type="number" id="diskonJumlahUnit" value="0" min="0" oninput="hitungDiskonPro()"></div>
+                <div><label for="diskonUnitBatch">Estimasi Total Unit Batch</label><input type="number" id="diskonUnitBatch" value="0" min="0" oninput="hitungDiskonPro()"></div>
+            </div>
+
+            <div class="kotak-hasil" id="hasilDiskonPro"></div>
+
+            <div style="margin-top:12px;">
+                <div>
+                    <label for="namaSkenarioDiskon">Nama Skenario Promo</label>
+                    <input type="text" id="namaSkenarioDiskon" placeholder="Nama promo">
+                </div>
+                <button type="button" class="btn-bar btn-sekunder" onclick="simpanSkenarioDiskon()">Simpan Skenario</button>
+                <div id="daftarSkenarioDiskon" style="margin-top:10px;"></div>
+            </div>
+        </section>
+
+        <div id="kontenTerkunci" class="kartu-terkunci" style="display:none;">
+            <span class="tag-pro">KHUSUS PAKET PRO</span>
+            <h1 style="margin:8px 0 6px;font-size:18px;">2. Simulasi Diskon &amp; Promo Aman Terkunci</h1>
+            <p style="margin:0 0 14px;font-size:13px;color:#475569;">Fitur ini khusus untuk akun berpaket <strong>PRO</strong>.</p>
+            <a href="login.html" class="btn-bar btn-primer">Masuk / Daftar Akun</a>
+        </div>
+    </main>
+
+    <div id="modalDetailSkenario" onclick="if(event.target===this)tutupDetailSkenario()" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.45);z-index:2100;align-items:center;justify-content:center;padding:16px;">
+        <div style="width:100%;max-width:420px;background:#ffffff;border:1px solid #bae6fd;border-radius:14px;padding:18px;box-shadow:0 12px 30px rgba(15,23,42,0.18);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+                <strong id="judulDetailSkenario" style="font-size:16px;color:#0369a1;">Detail Skenario</strong>
+                <button type="button" onclick="tutupDetailSkenario()" style="border:none;background:transparent;color:#0369a1;font-size:20px;font-weight:700;cursor:pointer;line-height:1;">×</button>
+            </div>
+            <div id="isiDetailSkenario" style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:12px;font-size:13px;color:#0f172a;line-height:1.65;"></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+                <button type="button" class="btn-bar btn-sekunder" onclick="tutupDetailSkenario()">Tutup</button>
+                <button type="button" id="btnMuatSkenarioDetail" class="btn-bar btn-primer">Muat ke Simulasi</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="popupKonfirmasiHapusSkenario" onclick="if(event.target===this)tutupPopupHapusSkenario()" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.45);z-index:2200;align-items:center;justify-content:center;padding:16px;">
+        <div style="width:100%;max-width:360px;background:#ffffff;border:1px solid #bae6fd;border-radius:14px;padding:18px;box-shadow:0 12px 30px rgba(15,23,42,0.18);">
+            <h2 style="margin:0 0 6px;font-size:16px;color:#0f172a;">Konfirmasi Hapus Skenario</h2>
+            <p id="teksKonfirmasiHapusSkenario" style="margin:0 0 14px;font-size:13px;color:#475569;line-height:1.45;">Yakin ingin menghapus skenario promo ini?</p>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button type="button" class="btn-bar btn-sekunder" onclick="tutupPopupHapusSkenario()">Batal</button>
+                <button type="button" id="tombolYakinHapusSkenario" onclick="yakinHapusSkenarioDiskon()" style="padding:7px 14px;border-radius:8px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:12px;font-weight:700;cursor:pointer;">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const URL_SUPABASE = 'https://lyozantctnxhkypwdifi.supabase.co';
+        const KEY_SUPABASE = 'sb_publishable_81opZ6D4NadcvycWI0B-qA_sBmg2ilM';
+        const dbAuth = window.supabase.createClient(URL_SUPABASE, KEY_SUPABASE);
+
+        const MENU_PRO_HALAMAN = [
+            { href: 'pro1.html', judul: '1. Simpan & Muat Ulang Resep / Produk', ket: 'Simpan komposisi bahan, tenaga kerja, overhead, dan margin per produk.' },
+            { href: 'pro2.html', judul: '2. Simulasi Diskon & Promo Aman', ket: 'Cek harga jual setelah diskon dan pastikan sisa laba per unit tetap aman.' },
+            { href: 'pro3.html', judul: '3. Riwayat / Catatan Batch Produksi', ket: 'Catat histori produksi batch untuk memantau perubahan HPP dan laba.' },
+            { href: 'pro4.html', judul: '4. Unduh & Bagikan Laporan PDF', ket: 'Ekspor ringkasan HPP, harga jual, dan laba ke PDF bersih siap bagikan.' }
+        ];
+
+        let userAktif = null;
+        let isProAktif = false;
+
+        function rupiah(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0
+            }).format(Number(angka) || 0);
+        }
+
+        function setMarginCepatDiskon(m) {
+            const inp = document.getElementById('diskonTargetLabaPersen');
+            if (inp) {
+                inp.value = m;
+                ubahHppAtauMarginDiskon();
+            }
+        }
+
+        function ubahHppAtauMarginDiskon() {
+            const hpp = Math.max(0, parseFloat(document.getElementById('diskonHppUnit')?.value) || 0);
+            const margin = Math.max(0, parseFloat(document.getElementById('diskonTargetLabaPersen')?.value) || 0);
+            const hargaNormal = Math.round(hpp * (1 + margin / 100));
+
+            const normalEl = document.getElementById('diskonHargaNormal');
+            if (normalEl) normalEl.value = hargaNormal;
+
+            perbaruiInfoLabaNormal();
+            hitungDiskonPro();
+        }
+
+        function ubahHargaNormalManual() {
+            const hpp = Math.max(0, parseFloat(document.getElementById('diskonHppUnit')?.value) || 0);
+            const normal = Math.max(0, parseFloat(document.getElementById('diskonHargaNormal')?.value) || 0);
+            const marginEl = document.getElementById('diskonTargetLabaPersen');
+
+            if (marginEl && hpp > 0) {
+                const marginHitung = ((normal - hpp) / hpp) * 100;
+                marginEl.value = Number(marginHitung.toFixed(1));
+            }
+
+            perbaruiInfoLabaNormal();
+            hitungDiskonPro();
+        }
+
+        function perbaruiInfoLabaNormal() {
+            const hpp = Math.max(0, parseFloat(document.getElementById('diskonHppUnit')?.value) || 0);
+            const normal = Math.max(0, parseFloat(document.getElementById('diskonHargaNormal')?.value) || 0);
+            const labaNormal = normal - hpp;
+            const persenLaba = hpp > 0 ? ((labaNormal / hpp) * 100) : 0;
+
+            const infoEl = document.getElementById('infoLabaNormalUnit');
+            if (!infoEl) return;
+
+            infoEl.style.color = labaNormal >= 0 ? '#0369a1' : '#dc2626';
+            infoEl.textContent = `Laba Normal: ${rupiah(labaNormal)} / unit (${persenLaba.toFixed(1).replace(/\.0$/, '')}%)`;
+        }
+
+        function setDiskonCepat(p) {
+            const inp = document.getElementById('diskonPersenInput');
+            if (inp) {
+                inp.value = p;
+                hitungDiskonPro();
+            }
+        }
+
+        function bukaMenuPro() {
+            renderMenuPro();
+            document.getElementById('overlayMenuPro').style.display = 'block';
+            document.getElementById('drawerMenuPro').style.transform = 'translateX(0)';
+        }
+
+        function tutupMenuPro() {
+            document.getElementById('drawerMenuPro').style.transform = 'translateX(-100%)';
+            document.getElementById('overlayMenuPro').style.display = 'none';
+        }
+
+        function klikBadgePaketTop() {
+            if (isProAktif) return;
+            bukaMenuPro();
+        }
+
+        function renderMenuPro() {
+            const drawer = document.getElementById('drawerMenuPro');
+            if (!drawer) return;
+
+            const namaTampil = userAktif
+                ? ((userAktif.user_metadata?.nama || '').trim() || (userAktif.email || '').split('@')[0] || 'Pengguna')
+                : 'Mode Tamu';
+            const badgeStyle = isProAktif
+                ? 'background:#0284c7;color:#ffffff;'
+                : 'background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;';
+
+            const blokAkun = userAktif
+                ? `<div style="padding:14px;border-radius:12px;background:linear-gradient(135deg,#e0f2fe 0%,#f0f9ff 65%,#ffffff 100%);border:1px solid #bae6fd;margin-bottom:14px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                        <span style="font-size:11px;font-weight:800;letter-spacing:0.4px;padding:3px 9px;border-radius:999px;${badgeStyle}">${isProAktif ? '★ PRO' : 'GRATIS'}</span>
+                        <button type="button" onclick="tutupMenuPro()" style="border:none;background:transparent;color:#0369a1;font-size:18px;font-weight:700;cursor:pointer;">×</button>
+                    </div>
+                    <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:10px;word-break:break-word;">${namaTampil}</div>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" onclick="tutupMenuPro();dbAuth.auth.signOut();" style="flex:1;padding:8px 10px;border:1px solid #7dd3fc;border-radius:8px;background:#ffffff;color:#0369a1;font-size:12px;font-weight:700;cursor:pointer;">Keluar</button>
+                        <a href="login.html" style="flex:1;text-align:center;padding:8px 10px;border-radius:8px;background:#0284c7;color:#ffffff;font-size:12px;font-weight:700;text-decoration:none;">Ganti Akun</a>
+                    </div>
+                </div>`
+                : `<div style="padding:14px;border-radius:12px;background:linear-gradient(135deg,#e0f2fe 0%,#f0f9ff 65%,#ffffff 100%);border:1px solid #bae6fd;margin-bottom:14px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                        <span style="font-size:11px;font-weight:800;letter-spacing:0.4px;padding:3px 9px;border-radius:999px;${badgeStyle}">GRATIS</span>
+                        <button type="button" onclick="tutupMenuPro()" style="border:none;background:transparent;color:#0369a1;font-size:18px;font-weight:700;cursor:pointer;">×</button>
+                    </div>
+                    <div style="font-size:15px;font-weight:800;color:#0f172a;margin-bottom:2px;">Masuk / Daftar</div>
+                    <div style="font-size:12px;color:#475569;margin-bottom:10px;">Paket saat ini: Gratis</div>
+                    <a href="login.html" style="display:block;text-align:center;padding:9px 12px;border-radius:8px;background:#0284c7;color:#ffffff;font-size:13px;font-weight:800;text-decoration:none;">Masuk / Daftar Akun</a>
+                </div>`;
+
+            const daftarItem = MENU_PRO_HALAMAN.map(item => {
+                const aktif = item.href === 'pro2.html';
+                return `<a href="${item.href}" style="display:block;text-decoration:none;padding:10px 12px;border-radius:10px;border:1px solid ${aktif ? '#0284c7' : '#e0f2fe'};background:${aktif ? '#f0f9ff' : '#f8fafc'};margin-bottom:8px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px;">
+                        <span style="font-size:13px;font-weight:700;color:#0f172a;">${item.judul}</span>
+                        <span style="flex-shrink:0;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:#e0f2fe;color:#0284c7;border:1px solid #7dd3fc;">${isProAktif ? 'PRO' : '🔒 PRO'}</span>
+                    </div>
+                    <div style="font-size:11px;color:#64748b;line-height:1.35;">${item.ket}</div>
+                </a>`;
+            }).join('');
+
+            drawer.innerHTML = `${blokAkun}
+                <div style="margin-bottom:14px;">
+                    <div style="font-size:11px;font-weight:800;color:#64748b;letter-spacing:0.5px;margin-bottom:6px;padding-left:4px;">MENU UTAMA</div>
+                    <a href="index.html" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:13px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:space-between;">
+                        <span>🧮 Hitung HPP</span><span style="font-size:12px;">›</span>
+                    </a>
+                </div>
+                <div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-left:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#0369a1;letter-spacing:0.5px;">FITUR PAKET PRO</span>
+                        <span style="font-size:10px;font-weight:800;color:#0284c7;background:#e0f2fe;padding:2px 7px;border-radius:999px;">PRO</span>
+                    </div>
+                    ${daftarItem}
+                </div>`;
+        }
+
+        function ambilDaftarResep() {
+            const keys = userAktif ? [`hpp_pro_${userAktif.id}`, 'hpp_pro_guest'] : ['hpp_pro_guest'];
+            for (const k of keys) {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(k) || '{}');
+                    if (Array.isArray(parsed.resep) && parsed.resep.length > 0) return parsed.resep;
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                } catch {}
+            }
+            return [];
+        }
+
+        function muatOpsiResepDiskon() {
+            const sel = document.getElementById('pilihResepDiskon');
+            if (!sel) return;
+            const list = ambilDaftarResep();
+            sel.innerHTML = `<option value="">-- Pilih Resep Tersimpan (${list.length}) --</option>` +
+                list.map((r, i) => `<option value="${i}">${r.nama || 'Produk'}</option>`).join('');
+        }
+
+        function isiDariResepDiskon() {
+            const sel = document.getElementById('pilihResepDiskon');
+            if (!sel || sel.value === '') return;
+            const r = ambilDaftarResep()[Number(sel.value)];
+            if (!r) return;
+            const unit = Math.max(1, Number(r.unit) || 1);
+            const bahan = Array.isArray(r.bahanList) ? r.bahanList.reduce((a, b) => a + (Number(b.harga) || 0), 0) : 0;
+            const tenaga = (Number(r.jumlahKaryawan) || 0) * (Number(r.gajiPerKaryawan) || 0);
+            const overhead = Array.isArray(r.overheadList) ? r.overheadList.reduce((a, o) => a + (Number(o.biaya) || 0), 0) : 0;
+            const penyusutan = Array.isArray(r.penyusutanList) ? r.penyusutanList.reduce((a, p) => a + (Number(p.biayaPerProduksi) || 0), 0) : 0;
+            const biaya = (bahan + tenaga + overhead + penyusutan) > 0 ? (bahan + tenaga + overhead + penyusutan) : Math.max(0, Number(r.biaya) || 0);
+            const hpp = biaya / unit;
+            const margin = Math.max(0, Number(r.margin) || 0);
+            const jual = r.hargaJualManual != null ? Number(r.hargaJualManual) : (hpp * (1 + margin / 100));
+
+            document.getElementById('diskonHppUnit').value = Math.round(hpp);
+            document.getElementById('diskonTargetLabaPersen').value = Number(margin.toFixed(1));
+            document.getElementById('diskonHargaNormal').value = Math.round(jual);
+            document.getElementById('diskonUnitBatch').value = unit;
+
+            perbaruiInfoLabaNormal();
+            hitungDiskonPro();
+        }
+
+        function kunciSkenario() {
+            return userAktif ? `hpp_promo_${userAktif.id}` : 'hpp_promo_guest';
+        }
+
+        function ambilSkenario() {
+            try { return JSON.parse(localStorage.getItem(kunciSkenario()) || '[]'); } catch { return []; }
+        }
+
+        function hitungDiskonPro() {
+            const hpp = Math.max(0, parseFloat(document.getElementById("diskonHppUnit")?.value) || 0);
+            const normal = Math.max(0, parseFloat(document.getElementById("diskonHargaNormal")?.value) || 0);
+            const diskon = Math.min(100, Math.max(0, parseFloat(document.getElementById("diskonPersenInput")?.value) || 0));
+            const unitDiskonInput = Math.max(0, parseFloat(document.getElementById("diskonJumlahUnit")?.value) || 0);
+            const unitBatch = Math.max(0, parseFloat(document.getElementById("diskonUnitBatch")?.value) || 0);
+
+            const melebihiBatch = unitBatch > 0 && unitDiskonInput > unitBatch;
+            const unitDiskon = melebihiBatch ? unitBatch : unitDiskonInput;
+
+            const hargaDiskon = normal * (1 - diskon / 100);
+            const labaDiskonUnit = hargaDiskon - hpp;
+            const labaNormalUnit = normal - hpp;
+            const persenLabaSetelahDiskon = hpp > 0 ? ((labaDiskonUnit / hpp) * 100) : 0;
+
+            const unitAman = labaDiskonUnit > 0;
+            const batasAman = normal > hpp ? Math.max(0, ((normal - hpp) / normal) * 100) : 0;
+
+            const sisaNormalUnit = unitBatch > unitDiskon ? (unitBatch - unitDiskon) : 0;
+            const omzetGabungan = (hargaDiskon * unitDiskon) + (normal * sisaNormalUnit);
+            const labaGabungan = (labaDiskonUnit * unitDiskon) + (labaNormalUnit * sisaNormalUnit);
+
+            let pesanStatus = "";
+            let warnaStatus = "#0284c7";
+
+            if (normal <= 0) {
+                pesanStatus = "Status: Tetapkan Target Laba (%) atau Harga Jual Normal terlebih dahulu";
+                warnaStatus = "#64748b";
+            } else if (unitAman) {
+                pesanStatus = "Status: Promo Aman (Setiap unit diskon masih menghasilkan laba)";
+                warnaStatus = "#0284c7";
+            } else if (unitBatch > 0 && unitDiskon < unitBatch && labaGabungan > 0) {
+                pesanStatus = `Status: Unit Promo Rugi (${rupiah(labaDiskonUnit)}/unit), tetapi Total Batch Masih Untung (${rupiah(labaGabungan)})`;
+                warnaStatus = "#d97706";
+            } else {
+                pesanStatus = `Status: Berisiko Rugi / Impas — Kurangi Diskon (Maksimal Aman ${batasAman.toFixed(1)}%)`;
+                warnaStatus = "#dc2626";
+            }
+
+            const catatanBatch = melebihiBatch
+                ? `<div style="margin-top:4px;font-size:12px;color:#b45309;">Catatan: Unit diskon (${unitDiskonInput}) melebihi total batch (${unitBatch}), dihitung maksimal ${unitBatch} unit.</div>`
+                : "";
+
+            const el = document.getElementById("hasilDiskonPro");
+            if (!el) return;
+
+            el.innerHTML = `
+                <div>Harga Setelah Diskon: <strong>${rupiah(hargaDiskon)}</strong></div>
+                <div>Sisa Laba / Unit Diskon: <strong style="color:${unitAman ? "#0369a1" : "#dc2626"};">${rupiah(labaDiskonUnit)} (${persenLabaSetelahDiskon.toFixed(1).replace(/\.0$/, '')}%)</strong></div>
+                <div>Batas Diskon Maksimal Aman: <strong>${batasAman.toFixed(1)}%</strong></div>
+                <div style="margin-top:6px;padding-top:6px;border-top:1px solid #bae6fd;">Unit Diskon: <strong>${unitDiskon}</strong> • Sisa Unit Normal: <strong>${sisaNormalUnit}</strong></div>
+                <div>Omzet Gabungan: <strong>${rupiah(omzetGabungan)}</strong> • Laba Bersih Gabungan: <strong style="color:${labaGabungan >= 0 ? "#0369a1" : "#dc2626"};">${rupiah(labaGabungan)}</strong></div>
+                ${catatanBatch}
+                <div style="margin-top:6px;font-size:12px;font-weight:700;color:${warnaStatus};">${pesanStatus}</div>
+            `;
+        }
+
+        function simpanSkenarioDiskon() {
+            if (!isProAktif) return;
+            const nama = (document.getElementById("namaSkenarioDiskon")?.value || "").trim() || "Skenario Promo";
+            const hpp = Math.max(0, parseFloat(document.getElementById("diskonHppUnit")?.value) || 0);
+            const marginLaba = parseFloat(document.getElementById("diskonTargetLabaPersen")?.value) || 0;
+            const normal = Math.max(0, parseFloat(document.getElementById("diskonHargaNormal")?.value) || 0);
+            const diskon = Math.min(100, Math.max(0, parseFloat(document.getElementById("diskonPersenInput")?.value) || 0));
+            const unitDiskonInput = Math.max(0, parseFloat(document.getElementById("diskonJumlahUnit")?.value) || 0);
+            const unitBatch = Math.max(0, parseFloat(document.getElementById("diskonUnitBatch")?.value) || 0);
+
+            const unitDiskon = unitBatch > 0 && unitDiskonInput > unitBatch ? unitBatch : unitDiskonInput;
+            const hargaDiskon = normal * (1 - diskon / 100);
+            const labaDiskonUnit = hargaDiskon - hpp;
+            const labaNormalUnit = normal - hpp;
+            const batasAman = normal > hpp ? Math.max(0, ((normal - hpp) / normal) * 100) : 0;
+            const sisaNormalUnit = unitBatch > unitDiskon ? (unitBatch - unitDiskon) : 0;
+            const omzetGabungan = (hargaDiskon * unitDiskon) + (normal * sisaNormalUnit);
+            const labaGabungan = (labaDiskonUnit * unitDiskon) + (labaNormalUnit * sisaNormalUnit);
+
+            const list = ambilSkenario();
+            list.unshift({
+                id: Date.now(),
+                nama,
+                hpp,
+                marginLaba,
+                normal,
+                diskon,
+                unitDiskon,
+                unitBatch,
+                sisaNormalUnit,
+                hargaDiskon,
+                labaUnit: labaDiskonUnit,
+                batasAman,
+                omzetGabungan,
+                labaGabungan
+            });
+            localStorage.setItem(kunciSkenario(), JSON.stringify(list));
+            renderSkenarioDiskon();
+        }
+
+        let idSkenarioAkanDihapus = null;
+
+        function bukaPopupHapusSkenario(id) {
+            const item = ambilSkenario().find(x => x.id === id);
+            idSkenarioAkanDihapus = id;
+            const teks = document.getElementById("teksKonfirmasiHapusSkenario");
+            if (teks) {
+                const nama = item?.nama ? ` "${item.nama}"` : "";
+                teks.textContent = `Yakin ingin menghapus skenario${nama}? Tindakan ini tidak bisa dibatalkan.`;
+            }
+            const popup = document.getElementById("popupKonfirmasiHapusSkenario");
+            if (popup) popup.style.display = "flex";
+        }
+
+        function tutupPopupHapusSkenario() {
+            idSkenarioAkanDihapus = null;
+            const popup = document.getElementById("popupKonfirmasiHapusSkenario");
+            if (popup) popup.style.display = "none";
+        }
+
+        function yakinHapusSkenarioDiskon() {
+            if (idSkenarioAkanDihapus === null) return;
+            localStorage.setItem(kunciSkenario(), JSON.stringify(ambilSkenario().filter(x => x.id !== idSkenarioAkanDihapus)));
+            tutupPopupHapusSkenario();
+            renderSkenarioDiskon();
+        }
+
+        function hapusSkenarioDiskon(id) {
+            bukaPopupHapusSkenario(id);
+        }
+
+        function lihatDetailSkenario(id) {
+            const x = ambilSkenario().find(item => item.id === id);
+            const modal = document.getElementById("modalDetailSkenario");
+            const judul = document.getElementById("judulDetailSkenario");
+            const isi = document.getElementById("isiDetailSkenario");
+            const btnMuat = document.getElementById("btnMuatSkenarioDetail");
+            if (!x || !modal || !judul || !isi) return;
+
+            const hpp = Number(x.hpp) || 0;
+            const normal = Number(x.normal) || 0;
+            const marginLaba = x.marginLaba != null ? Number(x.marginLaba) : (hpp > 0 ? ((normal - hpp) / hpp) * 100 : 0);
+            const diskon = Number(x.diskon) || 0;
+            const hargaDiskon = Number(x.hargaDiskon) || (normal * (1 - diskon / 100));
+            const labaUnit = Number(x.labaUnit) || (hargaDiskon - hpp);
+            const batasAman = Number(x.batasAman) || (normal > hpp ? Math.max(0, ((normal - hpp) / normal) * 100) : 0);
+            const unitDiskon = Number(x.unitDiskon) || 0;
+            const unitBatch = Number(x.unitBatch) || 0;
+            const sisaNormal = Number(x.sisaNormalUnit) || (unitBatch > unitDiskon ? unitBatch - unitDiskon : 0);
+            const omzetGabungan = Number(x.omzetGabungan) || 0;
+            const labaGabungan = Number(x.labaGabungan) || 0;
+
+            judul.textContent = `${x.nama || "Skenario Promo"} (${diskon}%)`;
+            isi.innerHTML = `
+                <div>HPP per Unit: <strong>${rupiah(hpp)}</strong></div>
+                <div>Target Laba Awal: <strong>${marginLaba.toFixed(1).replace(/\.0$/, '')}%</strong> (Harga Normal: <strong>${rupiah(normal)}</strong>)</div>
+                <div>Harga Setelah Diskon: <strong>${rupiah(hargaDiskon)}</strong></div>
+                <div>Sisa Laba / Unit Diskon: <strong style="color:${labaUnit > 0 ? "#0369a1" : "#dc2626"};">${rupiah(labaUnit)}</strong></div>
+                <div>Batas Diskon Maksimal Aman: <strong>${batasAman.toFixed(1)}%</strong></div>
+                <div style="margin-top:6px;padding-top:6px;border-top:1px solid #bae6fd;">Unit Diskon: <strong>${unitDiskon}</strong> • Sisa Unit Normal: <strong>${sisaNormal}</strong> (Batch: <strong>${unitBatch}</strong>)</div>
+                <div>Omzet Gabungan: <strong>${rupiah(omzetGabungan)}</strong></div>
+                <div>Laba Bersih Gabungan: <strong style="color:${labaGabungan >= 0 ? "#0369a1" : "#dc2626"};">${rupiah(labaGabungan)}</strong></div>
+            `;
+
+            if (btnMuat) {
+                btnMuat.onclick = () => {
+                    document.getElementById("diskonHppUnit").value = hpp;
+                    document.getElementById("diskonTargetLabaPersen").value = Number(marginLaba.toFixed(1));
+                    document.getElementById("diskonHargaNormal").value = normal;
+                    document.getElementById("diskonPersenInput").value = diskon;
+                    document.getElementById("diskonJumlahUnit").value = unitDiskon;
+                    document.getElementById("diskonUnitBatch").value = unitBatch;
+                    document.getElementById("namaSkenarioDiskon").value = x.nama || "";
+                    perbaruiInfoLabaNormal();
+                    hitungDiskonPro();
+                    tutupDetailSkenario();
+                };
+            }
+
+            modal.style.display = "flex";
+        }
+
+        function tutupDetailSkenario() {
+            const modal = document.getElementById("modalDetailSkenario");
+            if (modal) modal.style.display = "none";
+        }
+
+        function renderSkenarioDiskon() {
+            const el = document.getElementById("daftarSkenarioDiskon");
+            if (!el) return;
+            el.innerHTML = ambilSkenario().map(x => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;margin-top:6px;font-size:12px;"><div style="min-width:0;flex:1;"><strong>${x.nama}</strong> (${x.diskon}%) • Harga: ${rupiah(x.hargaDiskon)} • Laba/Unit: <strong>${rupiah(x.labaUnit)}</strong></div><div style="display:flex;gap:6px;flex-shrink:0;"><button type="button" onclick="lihatDetailSkenario(${x.id})" title="Lihat Detail" aria-label="Lihat Detail" style="padding:4px 8px;border-radius:6px;border:1px solid #7dd3fc;background:#f0f9ff;color:#0369a1;font-size:12px;font-weight:700;cursor:pointer;">👁</button><button type="button" onclick="hapusSkenarioDiskon(${x.id})" style="padding:4px 8px;border-radius:6px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer;">Hapus</button></div></div>`).join("");
+        }
+
+        async function cekPaketPro(user) {
+            if (!user) return 'Gratis';
+            const { data, error } = await dbAuth.from('langganan').select('status, berlaku_sampai').eq('user_id', user.id).maybeSingle();
+            if (error || !data) return 'Gratis';
+            const statusBersih = String(data.status || '').trim().toLowerCase();
+            const masihAktif = !data.berlaku_sampai || new Date(data.berlaku_sampai) > new Date();
+            return (statusBersih === 'pro' && masihAktif) ? 'Pro' : 'Gratis';
+        }
+
+        async function perbaruiHalaman(user) {
+            userAktif = user || null;
+            isProAktif = (await cekPaketPro(userAktif)) === 'Pro';
+
+            const badge = document.getElementById('badgePaketTop');
+            const namaTop = document.getElementById('namaUserTop');
+            const authTop = document.getElementById('areaAuthTop');
+
+            if (userAktif) {
+                namaTop.textContent = (userAktif.user_metadata?.nama || '').trim() || (userAktif.email || '').split('@')[0] || 'Pengguna';
+                badge.textContent = isProAktif ? '★ PRO' : 'GRATIS';
+                badge.style.background = isProAktif ? '#0284c7' : '#e0f2fe';
+                badge.style.color = isProAktif ? '#ffffff' : '#0369a1';
+                badge.style.border = isProAktif ? 'none' : '1px solid #7dd3fc';
+                badge.style.cursor = isProAktif ? 'default' : 'pointer';
+                authTop.innerHTML = `<button type="button" class="btn-bar btn-sekunder" onclick="dbAuth.auth.signOut()">Keluar</button>`;
+            } else {
+                namaTop.textContent = 'Mode Tamu';
+                badge.textContent = 'GRATIS';
+                badge.style.background = '#e0f2fe';
+                badge.style.color = '#0369a1';
+                badge.style.border = '1px solid #7dd3fc';
+                badge.style.cursor = 'pointer';
+                authTop.innerHTML = `<a href="login.html" class="btn-bar btn-primer">Masuk / Daftar</a>`;
+            }
+
+            document.getElementById('kontenProAktif').style.display = isProAktif ? 'block' : 'none';
+            document.getElementById('kontenTerkunci').style.display = isProAktif ? 'none' : 'block';
+
+            if (isProAktif) {
+                muatOpsiResepDiskon();
+                perbaruiInfoLabaNormal();
+                hitungDiskonPro();
+                renderSkenarioDiskon();
+            }
+            renderMenuPro();
+        }
+
+        dbAuth.auth.onAuthStateChange((_e, s) => perbaruiHalaman(s?.user || null));
+        (async () => {
+            const { data } = await dbAuth.auth.getSession();
+            await perbaruiHalaman(data?.session?.user || null);
+        })();
+    </script>
+</body>
+</html>

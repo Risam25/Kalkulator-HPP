@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk / Daftar - Kalkulator HPP</title>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .kartu-login {
+            width: 100%;
+            max-width: 400px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+        }
+        .link-kembali {
+            display: inline-block;
+            margin-bottom: 14px;
+            color: #475569;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        h1 { margin: 0 0 6px; font-size: 22px; color: #0f172a; }
+        .subjudul { margin: 0 0 18px; font-size: 13px; color: #64748b; }
+        .tab-mode {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .tab-mode button {
+            padding: 9px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .tab-mode button.aktif {
+            background: #1E3A8A;
+            border-color: #1E3A8A;
+            color: #ffffff;
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 14px;
+        }
+        .btn-utama {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 8px;
+            background: #1E3A8A;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pesan {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #334155;
+            min-height: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="kartu-login">
+        <a href="index.html" class="link-kembali">&larr; Kembali ke Kalkulator HPP</a>
+        <h1 id="judulAuth">Masuk Akun</h1>
+        <p class="subjudul" id="subjudulAuth">Akses akun dan status paket langganan Anda.</p>
+
+        <div class="tab-mode">
+            <button type="button" id="tabMasuk" class="aktif" onclick="pilihMode('login')">Masuk</button>
+            <button type="button" id="tabDaftar" onclick="pilihMode('register')">Daftar</button>
+        </div>
+
+        <form onsubmit="prosesAuth(event)">
+            <label for="namaAuth">Nama Panggilan</label>
+            <input type="text" id="namaAuth" placeholder="">
+
+            <label for="emailAuth">Email</label>
+            <input type="email" id="emailAuth" placeholder="email@gmail.com" required>
+
+            <label for="passwordAuth">Password</label>
+            <input type="password" id="passwordAuth" placeholder="Minimal 6 karakter" minlength="6" required>
+
+            <button type="submit" class="btn-utama" id="tombolSubmitAuth">Masuk</button>
+        </form>
+
+        <div class="pesan" id="pesanAuth"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const URL_SUPABASE = 'https://lyozantctnxhkypwdifi.supabase.co';
+        const KEY_SUPABASE = 'sb_publishable_81opZ6D4NadcvycWI0B-qA_sBmg2ilM';
+        const dbAuth = window.supabase ? window.supabase.createClient(URL_SUPABASE, KEY_SUPABASE) : null;
+
+        let modeAktif = 'login';
+
+        function pilihMode(mode) {
+            modeAktif = mode;
+            const isLogin = mode === 'login';
+            document.getElementById('tabMasuk').classList.toggle('aktif', isLogin);
+            document.getElementById('tabDaftar').classList.toggle('aktif', !isLogin);
+            document.getElementById('judulAuth').textContent = isLogin ? 'Masuk Akun' : 'Daftar Akun Baru';
+            document.getElementById('subjudulAuth').textContent = isLogin
+                ? 'Masuk untuk melihat status paket Anda.'
+                : 'Buat akun baru untuk mulai menggunakan aplikasi.';
+            document.getElementById('tombolSubmitAuth').textContent = isLogin ? 'Masuk' : 'Daftar Sekarang';
+            document.getElementById('pesanAuth').textContent = '';
+        }
+
+        async function prosesAuth(event) {
+            event.preventDefault();
+            const pesan = document.getElementById('pesanAuth');
+            if (!dbAuth) {
+                pesan.textContent = 'Gagal memuat library Supabase. Cek koneksi internet.';
+                return;
+            }
+
+            const nama = document.getElementById('namaAuth').value.trim();
+            const email = document.getElementById('emailAuth').value.trim();
+            const password = document.getElementById('passwordAuth').value;
+            pesan.textContent = 'Sedang memproses...';
+
+            try {
+                if (modeAktif === 'register') {
+                    const { error } = await dbAuth.auth.signUp({
+                        email,
+                        password,
+                        options: { data: nama ? { nama } : {} }
+                    });
+                    if (error) throw error;
+                    pesan.textContent = 'Pendaftaran berhasil! Cek email untuk verifikasi (jika aktif), lalu masuk.';
+                } else {
+                    const { error } = await dbAuth.auth.signInWithPassword({ email, password });
+                    if (error) throw error;
+
+                    if (nama) {
+                        await dbAuth.auth.updateUser({ data: { nama } });
+                    }
+
+                    pesan.textContent = 'Berhasil masuk! Mengalihkan...';
+                    window.location.href = 'index.html';
+                }
+            } catch (err) {
+                pesan.textContent = 'Gagal: ' + (err.message || 'Terjadi kesalahan');
+            }
+        }
+    </script>
+</body>
+</html>
