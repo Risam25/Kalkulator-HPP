@@ -6,6 +6,7 @@ const dbAuth = window.supabase.createClient(URL_SUPABASE, KEY_SUPABASE);
 let adalahUserPro = false;
 let userAktifGlobal = null;
 let paketAktifGlobal = 'Gratis';
+let berlakuSampaiProGlobal = null;
 let dataHitungTerakhir = {
     hppPerUnit: 0,
     hargaJual: 0,
@@ -37,18 +38,81 @@ const DAFTAR_FITUR_PRO = [
     }
 ];
 
+function hitungSisaHariPro(berlakuSampai) {
+    if (!berlakuSampai) return null;
+    const selisihMs = new Date(berlakuSampai).getTime() - Date.now();
+    if (selisihMs <= 0) return 0;
+    return Math.ceil(selisihMs / (1000 * 60 * 60 * 24));
+}
+
+function pastikanModalProAda() {
+    if (document.getElementById('modalInfoPro')) return;
+    const wrapper = document.createElement('div');
+    wrapper.id = 'modalInfoPro';
+    wrapper.onclick = (e) => {
+        if (e.target === wrapper) tutupModalPro();
+    };
+    wrapper.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(15,23,42,0.48); z-index:2500; align-items:center; justify-content:center; padding:16px;';
+    wrapper.innerHTML = `
+        <div style="width:100%; max-width:390px; background:#ffffff; border:1px solid #bae6fd; border-radius:14px; padding:18px; box-shadow:0 14px 34px rgba(15,23,42,0.22); color:#0f172a;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+                <span style="font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; background:#0284c7; color:#ffffff;">★ PAKET PRO AKTIF</span>
+                <button type="button" onclick="tutupModalPro()" style="border:none; background:transparent; color:#0369a1; font-size:20px; font-weight:700; cursor:pointer; line-height:1;">×</button>
+            </div>
+            <h3 id="judulModalPro" style="margin:0 0 6px; font-size:17px; color:#0f172a;">Sisa Masa Aktif PRO</h3>
+            <p id="teksSisaPro" style="margin:0 0 8px; font-size:14px; font-weight:700; color:#0284c7; line-height:1.45;"></p>
+            <p id="saranTambahPro" style="margin:0 0 14px; font-size:13px; color:#475569; line-height:1.5;">
+                Saran: <strong>tambah durasi PRO</strong> sebelum masa aktif habis agar fitur PRO Anda tetap aktif tanpa terputus.
+            </p>
+            <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+                <button type="button" onclick="tutupModalPro()" style="padding:8px 13px; border:1px solid #cbd5e1; border-radius:8px; background:#ffffff; color:#334155; font-size:12px; font-weight:700; cursor:pointer;">Tutup</button>
+                <a href="paket.html" style="display:inline-block; text-decoration:none; padding:8px 13px; border-radius:8px; background:#0284c7; color:#ffffff; font-size:12px; font-weight:700;">Tambah Durasi PRO</a>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(wrapper);
+}
+
+function bukaModalPro() {
+    pastikanModalProAda();
+    const modal = document.getElementById('modalInfoPro');
+    const teksSisa = document.getElementById('teksSisaPro');
+    const saranPro = document.getElementById('saranTambahPro');
+    const sisaHari = hitungSisaHariPro(berlakuSampaiProGlobal);
+
+    if (teksSisa) {
+        if (sisaHari === null) {
+            teksSisa.textContent = 'Masa aktif PRO Anda sedang berjalan (tanpa batas tanggal akhir tercatat).';
+        } else if (sisaHari <= 0) {
+            teksSisa.textContent = 'Masa aktif PRO Anda telah berakhir (0 hari tersisa).';
+        } else {
+            const tglFormatted = new Date(berlakuSampaiProGlobal).toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+            teksSisa.textContent = `Sisa masa aktif PRO: ${sisaHari} hari (berlaku sampai ${tglFormatted}).`;
+        }
+    }
+
+    if (saranPro) {
+        saranPro.innerHTML = 'Saran: <strong>tambah durasi PRO</strong> sekarang agar masa aktif paket PRO Anda bertambah dan fitur tetap terbuka.';
+    }
+
+    if (modal) modal.style.display = 'flex';
+}
+
+function tutupModalPro() {
+    const modal = document.getElementById('modalInfoPro');
+    if (modal) modal.style.display = 'none';
+}
+
 function bukaModalGratis() {
-    if (adalahUserPro) return;
-    const modal = document.getElementById('modalInfoGratis');
-    const teks = document.getElementById('teksModalGratis');
-    if (teks) {
-        teks.textContent = userAktifGlobal
-            ? 'Akun Anda saat ini menggunakan paket GRATIS. Fitur PRO (Simpan Resep, Simulasi Diskon, Riwayat Batch, dan Laporan PDF) tersedia untuk akun berpaket PRO.'
-            : 'Anda sedang dalam Mode Tamu (paket GRATIS). Masuk atau daftar akun terlebih dahulu, lalu aktifkan paket PRO untuk membuka fitur PRO.';
+    if (adalahUserPro) {
+        bukaModalPro();
+        return;
     }
-    if (modal) {
-        modal.style.display = 'flex';
-    }
+    window.location.href = 'paket.html';
 }
 
 function tutupModalGratis() {
@@ -64,7 +128,7 @@ function terapkanTemaRumahSakit() {
         style.id = 'temaSkyHospitalStyle';
         style.textContent = `
             body {
-                background: #f8fafc !important;
+                background: #f0f7ff !important;
                 color: #0f172a !important;
             }
             .btn-tambah,
@@ -74,61 +138,121 @@ function terapkanTemaRumahSakit() {
                 border-color: #38bdf8 !important;
                 color: #0369a1 !important;
             }
+            .hasil-card {
+                background: #f8fbff !important;
+                border: 1px solid #dbeafe !important;
+            }
+            .rincian-biaya {
+                background: #ffffff !important;
+                border: 1px solid #e2e8f0 !important;
+                border-radius: 14px !important;
+                padding: 16px !important;
+                margin-bottom: 14px !important;
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
+            }
+            .item-rincian {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                gap: 12px !important;
+                padding: 8px 0 !important;
+                font-size: 14px !important;
+                color: #475569 !important;
+                background: transparent !important;
+                border: none !important;
+            }
+            .item-rincian strong {
+                font-size: 15px !important;
+                font-weight: 700 !important;
+                color: #0f172a !important;
+            }
+            .item-rincian.total-highlight {
+                margin-top: 8px !important;
+                padding-top: 12px !important;
+                border-top: 1px solid #e2e8f0 !important;
+                color: #0f172a !important;
+                font-weight: 700 !important;
+            }
+            .item-rincian.total-highlight strong {
+                font-size: 16px !important;
+                font-weight: 800 !important;
+                color: #0284c7 !important;
+            }
+            .hasil-utama {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 14px !important;
+            }
+            .kotak-hasil {
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                justify-content: center !important;
+                text-align: center !important;
+                gap: 6px !important;
+                padding: 20px 16px !important;
+                border-radius: 14px !important;
+            }
+            .kotak-hasil.hpp-box {
+                background: #eef2ff !important;
+                border: 1px solid #c7d2fe !important;
+            }
+            .kotak-hasil.hpp-box > span {
+                font-size: 11px !important;
+                font-weight: 700 !important;
+                letter-spacing: 0.6px !important;
+                color: #475569 !important;
+            }
+            .kotak-hasil.hpp-box > strong {
+                font-size: 26px !important;
+                font-weight: 800 !important;
+                color: #1e293b !important;
+            }
+            .kotak-hasil.jual-box {
+                background: #ecfdf5 !important;
+                border: 1px solid #a7f3d0 !important;
+            }
+            .kotak-hasil.jual-box > span {
+                font-size: 11px !important;
+                font-weight: 700 !important;
+                letter-spacing: 0.6px !important;
+                color: #047857 !important;
+            }
+            .kotak-hasil.jual-box > strong {
+                font-size: 26px !important;
+                font-weight: 800 !important;
+                color: #059669 !important;
+            }
+            .kotak-hasil.profit-box {
+                background: #e0f2fe !important;
+                border: 1px solid #bae6fd !important;
+                align-items: stretch !important;
+            }
+            .kotak-hasil.profit-box > span {
+                font-size: 11px !important;
+                font-weight: 700 !important;
+                letter-spacing: 0.6px !important;
+                color: #0369a1 !important;
+            }
+            .kotak-hasil.profit-box > strong {
+                font-size: 26px !important;
+                font-weight: 800 !important;
+                color: #0284c7 !important;
+            }
+            .sub-pill {
+                display: inline-block !important;
+                margin: 2px auto 6px !important;
+                padding: 5px 12px !important;
+                border-radius: 999px !important;
+                background: #ffffff !important;
+                border: 1px solid #cbd5e1 !important;
+                font-size: 12px !important;
+                font-weight: 600 !important;
+                color: #334155 !important;
+            }
         `;
         document.head.appendChild(style);
     }
-
-    const semuaElemen = document.querySelectorAll('body *');
-    semuaElemen.forEach((el) => {
-        if (
-            el.id === 'teksStatusLogin' ||
-            el.id === 'tombolAreaLogin' ||
-            el.id === 'modalInfoGratis' ||
-            el.closest('#teksStatusLogin') ||
-            el.closest('#tombolAreaLogin') ||
-            el.closest('#drawerMenuGarisTiga') ||
-            el.closest('#overlayMenuGarisTiga') ||
-            el.closest('#modalInfoGratis')
-        ) {
-            return;
-        }
-        const cs = getComputedStyle(el);
-        const bg = cs.backgroundColor;
-        const border = cs.borderColor;
-        const color = cs.color;
-
-        const isGreen = (c) => {
-            const m = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-            if (!m) return false;
-            const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
-            return g > r + 18 && g > b + 10;
-        };
-
-        if (isGreen(bg)) {
-            el.style.setProperty('background', '#e0f2fe', 'important');
-        }
-        if (isGreen(border)) {
-            el.style.setProperty('border-color', '#7dd3fc', 'important');
-        }
-        if (isGreen(color)) {
-            el.style.setProperty('color', '#0369a1', 'important');
-        }
-    });
-
-    ['hargaJual', 'totalLabaBersih'].forEach((id) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        let card = el.parentElement;
-        for (let i = 0; i < 3 && card && card !== document.body; i++) {
-            if (i === 1) {
-                card.style.setProperty('background', '#f0f9ff', 'important');
-                card.style.setProperty('border', '1px solid #bae6fd', 'important');
-                card.style.setProperty('box-shadow', '0 2px 10px rgba(2, 132, 199, 0.06)', 'important');
-                break;
-            }
-            card = card.parentElement;
-        }
-    });
 }
 
 function bukaHalamanLogin() {
@@ -141,6 +265,7 @@ async function keluarAkun() {
 }
 
 async function ambilStatusLangganan(user) {
+    berlakuSampaiProGlobal = null;
     if (!user) return 'Gratis';
 
     const { data, error } = await dbAuth
@@ -159,7 +284,11 @@ async function ambilStatusLangganan(user) {
     const statusBersih = String(data.status || '').trim().toLowerCase();
     const masihAktif = !data.berlaku_sampai || new Date(data.berlaku_sampai) > new Date();
 
-    return (statusBersih === 'pro' && masihAktif) ? 'Pro' : 'Gratis';
+    if (statusBersih === 'pro' && masihAktif) {
+        berlakuSampaiProGlobal = data.berlaku_sampai || null;
+        return 'Pro';
+    }
+    return 'Gratis';
 }
 
 function bukaMenuGarisTiga() {
@@ -178,8 +307,11 @@ function tutupMenuGarisTiga() {
 }
 
 function klikBadgeGratis() {
-    if (adalahUserPro) return;
-    bukaModalGratis();
+    if (adalahUserPro) {
+        bukaModalPro();
+        return;
+    }
+    window.location.href = 'paket.html';
 }
 
 function navigasiHitungHPP() {
@@ -196,9 +328,12 @@ function klikFiturProDiMenu(idFitur, judulFitur) {
             infoBox.innerHTML = `
                 <div style="font-weight:700; color:#0369a1; margin-bottom:4px;">Fitur "${judulFitur}" Khusus Paket PRO</div>
                 <div style="font-size:12px; color:#334155; margin-bottom:8px;">
-                    ${userAktifGlobal ? `Akun Anda saat ini berstatus <strong>${paketAktifGlobal.toUpperCase()}</strong>. Aktifkan paket <strong>PRO</strong> untuk membuka fitur ini.` : 'Silakan <strong>Masuk / Daftar</strong> terlebih dahulu dan gunakan akun berpaket <strong>PRO</strong>.'}
+                    ${userAktifGlobal ? `Akun Anda saat ini berstatus <strong>${paketAktifGlobal.toUpperCase()}</strong>. Pilih paket <strong>PRO</strong> untuk membuka fitur ini.` : 'Silakan <strong>Masuk / Daftar</strong> terlebih dahulu dan aktifkan paket <strong>PRO</strong>.'}
                 </div>
-                ${!userAktifGlobal ? `<button type="button" onclick="bukaHalamanLogin()" style="padding:6px 12px; border:none; border-radius:7px; background:#0284c7; color:#ffffff; font-size:12px; font-weight:700; cursor:pointer;">Masuk / Daftar</button>` : ''}
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <a href="paket.html" style="display:inline-block; text-decoration:none; padding:6px 12px; border-radius:7px; background:#0284c7; color:#ffffff; font-size:12px; font-weight:700;">Pilih Paket PRO</a>
+                    ${!userAktifGlobal ? `<button type="button" onclick="bukaHalamanLogin()" style="padding:6px 12px; border:1px solid #0284c7; border-radius:7px; background:#ffffff; color:#0369a1; font-size:12px; font-weight:700; cursor:pointer;">Masuk / Daftar</button>` : ''}
+                </div>
             `;
         }
         return;
@@ -246,16 +381,18 @@ function renderMenuGarisTiga() {
         : 'Mode Tamu';
 
     const badgeStyle = adalahUserPro
-        ? 'background:#0284c7; color:#ffffff; border:none;'
+        ? 'background:#0284c7; color:#ffffff; border:none; cursor:pointer;'
         : 'background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; cursor:pointer;';
+
+    const badgeDrawerHtml = adalahUserPro
+        ? `<button type="button" onclick="bukaModalPro()" style="font-size:11px; font-weight:800; letter-spacing:0.4px; padding:3px 9px; border-radius:999px; ${badgeStyle}">★ PRO</button>`
+        : `<button type="button" onclick="klikBadgeGratis()" style="font-size:11px; font-weight:800; letter-spacing:0.4px; padding:3px 9px; border-radius:999px; ${badgeStyle}">GRATIS</button>`;
 
     const blokAkunLebar = userAktifGlobal
         ? `
             <div style="padding:14px; border-radius:12px; background:linear-gradient(135deg,#e0f2fe 0%,#f0f9ff 65%,#ffffff 100%); border:1px solid #bae6fd; margin-bottom:14px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-                    ${adalahUserPro
-                        ? `<span style="font-size:11px; font-weight:800; letter-spacing:0.4px; padding:3px 9px; border-radius:999px; ${badgeStyle}">★ PRO</span>`
-                        : `<button type="button" onclick="klikBadgeGratis()" style="font-size:11px; font-weight:800; letter-spacing:0.4px; padding:3px 9px; border-radius:999px; ${badgeStyle}">GRATIS</button>`}
+                    ${badgeDrawerHtml}
                     <button type="button" onclick="tutupMenuGarisTiga()" style="border:none; background:transparent; color:#0369a1; font-size:18px; font-weight:700; cursor:pointer; line-height:1;">×</button>
                 </div>
                 <div style="font-size:16px; font-weight:800; color:#0f172a; margin-bottom:10px; word-break:break-word;">
@@ -361,15 +498,17 @@ function hitungSimulasiPro() {
 }
 
 function renderPanelPro(fokusFitur = '') {
+    const kotakLaba = document.getElementById('totalLabaBersih')?.closest('.kotak-hasil');
+    if (!kotakLaba) return;
+
     let panel = document.getElementById('panelFiturPro');
     if (!panel) {
         panel = document.createElement('div');
         panel.id = 'panelFiturPro';
-        const targetArea = document.getElementById('totalLabaKotor')?.parentElement || document.body;
-        targetArea.insertAdjacentElement('afterend', panel);
+        kotakLaba.appendChild(panel);
     }
 
-    panel.style.cssText = 'margin-top:14px; padding:16px; border-radius:12px; border:1px solid #bae6fd; background:#ffffff; box-shadow:0 2px 10px rgba(2,132,199,0.06);';
+    panel.style.cssText = 'margin-top:8px; padding:14px; border-radius:12px; border:1px solid #bae6fd; background:#ffffff; text-align:left;';
 
     if (adalahUserPro) {
         const nilaiTarget = document.getElementById('proTargetLaba')?.value ?? '1000000';
@@ -382,38 +521,38 @@ function renderPanelPro(fokusFitur = '') {
 
         panel.innerHTML = `
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
-                <span style="font-weight:800; color:#0284c7; font-size:13px; letter-spacing:0.3px;">★ FITUR PRO AKTIF</span>
-                <span style="font-size:11px; color:#0369a1; background:#e0f2fe; padding:2px 8px; border-radius:999px; font-weight:700;">Paket Pro</span>
+                <span style="font-weight:800; color:#0284c7; font-size:12px; letter-spacing:0.3px;">★ FITUR PRO AKTIF</span>
+                <span style="font-size:10px; color:#0369a1; background:#e0f2fe; padding:2px 8px; border-radius:999px; font-weight:700;">PAKET PRO</span>
             </div>
             ${catatanFokus}
-            <div style="padding:12px; border-radius:10px; background:#f0f9ff; border:1px solid #bae6fd; margin-bottom:12px;">
-                <label for="proTargetLaba" style="display:block; font-size:12px; font-weight:700; color:#0f172a; margin-bottom:6px;">
+            <div style="text-align:center; margin-bottom:10px;">
+                <label for="proTargetLaba" style="display:block; font-size:12px; font-weight:700; color:#1e293b; margin-bottom:6px;">
                     Target Laba Bersih (Rp)
                 </label>
                 <input type="number" id="proTargetLaba" value="${nilaiTarget}" min="0" step="10000" oninput="hitungSimulasiPro()"
-                    style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #7dd3fc; border-radius:8px; background:#ffffff; color:#0f172a; font-size:13px; margin-bottom:8px;">
+                    style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#ffffff; color:#0f172a; font-size:13px; margin-bottom:6px;">
                 <div style="font-size:12px; color:#475569;">
-                    Harus terjual minimal: <strong id="proHasilUnit" style="color:#0369a1;">0 unit</strong>
+                    Harus terjual minimal: <strong id="proHasilUnit" style="color:#0284c7;">0 unit</strong>
                 </div>
             </div>
 
-            <div style="padding:12px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0;">
-                <label for="proDiskonPersen" style="display:block; font-size:12px; font-weight:700; color:#0f172a; margin-bottom:6px;">
+            <div style="padding-top:10px; border-top:1px solid #e2e8f0; text-align:center;">
+                <label for="proDiskonPersen" style="display:block; font-size:12px; font-weight:700; color:#1e293b; margin-bottom:6px;">
                     Simulasi Diskon Jual (%)
                 </label>
                 <input type="number" id="proDiskonPersen" value="${nilaiDiskon}" min="0" max="100" oninput="hitungSimulasiPro()"
-                    style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#ffffff; color:#0f172a; font-size:13px; margin-bottom:8px;">
+                    style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#ffffff; color:#0f172a; font-size:13px; margin-bottom:6px;">
                 <div style="display:flex; justify-content:space-between; gap:8px; font-size:12px; color:#334155;">
-                    <span>Harga Diskon: <strong id="proHargaDiskon" style="color:#0369a1;">Rp 0</strong></span>
-                    <span>Laba / Unit: <strong id="proLabaDiskon" style="color:#0369a1;">Rp 0</strong></span>
+                    <span>Harga Diskon: <strong id="proHargaDiskon" style="color:#0284c7;">Rp 0</strong></span>
+                    <span>Laba / Unit: <strong id="proLabaDiskon" style="color:#0284c7;">Rp 0</strong></span>
                 </div>
             </div>
         `;
         hitungSimulasiPro();
     } else {
         panel.innerHTML = `
-            <div style="font-weight:700; color:#0369a1; margin-bottom:4px; font-size:13px;">FITUR PRO TERKUNCI</div>
-            <div style="font-size:13px; color:#475569;">Buka menu garis tiga (<strong>≡</strong>) di kiri atas untuk melihat daftar fitur <strong>PRO</strong> dan status paket Anda.</div>
+            <div style="font-weight:700; color:#0369a1; margin-bottom:4px; font-size:12px;">FITUR PRO TERKUNCI</div>
+            <div style="font-size:12px; color:#475569;">Buka menu garis tiga (<strong>≡</strong>) di kiri atas untuk melihat daftar fitur <strong>PRO</strong> atau <a href="paket.html" style="color:#0284c7;font-weight:700;">pilih paket PRO</a>.</div>
         `;
     }
 
@@ -489,7 +628,7 @@ function pastikanTombolSimpanResepAda() {
     status.id = 'statusSimpanResepHpp';
     status.style.cssText = 'margin-top:6px; font-size:12px; color:#0369a1; min-height:16px;';
 
-    const targetArea = document.getElementById('panelFiturPro') || document.getElementById('totalLabaKotor')?.parentElement || document.body;
+    const targetArea = document.getElementById('totalLabaBersih')?.closest('.hasil-utama') || document.body;
     targetArea.insertAdjacentElement('afterend', btn);
     btn.insertAdjacentElement('afterend', status);
 }
@@ -705,9 +844,9 @@ async function perbaruiStatusLogin(user) {
         const namaTampil = (user.user_metadata?.nama || '').trim() || (user.email || '').split('@')[0] || 'Pengguna';
 
         const badgePaketHtml = adalahUserPro
-            ? `<span style="flex-shrink:0; font-size:11px; font-weight:800; letter-spacing:0.4px; padding:2px 8px; border-radius:999px; background:#0284c7; color:#ffffff;">
+            ? `<button type="button" id="btnBadgeProTop" onclick="bukaModalPro()" style="flex-shrink:0; font-size:11px; font-weight:800; letter-spacing:0.4px; padding:2px 8px; border-radius:999px; background:#0284c7; color:#ffffff; border:none; cursor:pointer; position:relative; z-index:1001;">
                 ★ PRO
-               </span>`
+               </button>`
             : `<button type="button" id="btnBadgeGratisTop" onclick="klikBadgeGratis()" style="flex-shrink:0; font-size:11px; font-weight:800; letter-spacing:0.4px; padding:2px 8px; border-radius:999px; background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; cursor:pointer; position:relative; z-index:1001;">
                 GRATIS
                </button>`;
@@ -756,6 +895,7 @@ dbAuth.auth.onAuthStateChange((_event, session) => {
 });
 
 (async function cekSesiAwal() {
+    pastikanModalProAda();
     terapkanTemaRumahSakit();
     renderMenuGarisTiga();
     pastikanTombolSimpanResepAda();
@@ -897,7 +1037,7 @@ function hitungHPP() {
 
     const labelHargaEl = document.getElementById('labelHargaJualBox');
     if (labelHargaEl) {
-        labelHargaEl.textContent = pakaiManual ? 'Harga Jual Ditetapkan' : 'Rekomendasi Harga Jual';
+        labelHargaEl.textContent = pakaiManual ? 'HARGA JUAL DITETAPKAN' : 'REKOMENDASI HARGA JUAL';
     }
 
     const persenEl = document.getElementById('persenProfitAktual');

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pilihan Paket Langganan — Kalkulator HPP</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            background: #f0f7ff;
+            color: #0f172a;
+            margin: 0;
+            padding: 0;
+        }
+        .paket-wrap {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
+            box-sizing: border-box;
+        }
+        .paket-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .btn-kembali {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 9px;
+            border: 1px solid #7dd3fc;
+            background: #ffffff;
+            color: #0369a1;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .status-akun-paket {
+            font-size: 12px;
+            color: #334155;
+            background: #ffffff;
+            border: 1px solid #bae6fd;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        .paket-header {
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 65%, #ffffff 100%);
+            border: 1px solid #bae6fd;
+            border-radius: 16px;
+            padding: 20px 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 14px rgba(14, 165, 233, 0.1);
+        }
+        .paket-header h1 {
+            margin: 0 0 6px;
+            font-size: 22px;
+            color: #0f172a;
+        }
+        .paket-header p {
+            margin: 0;
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.5;
+        }
+        .daftar-paket {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .kartu-paket {
+            background: #ffffff;
+            border: 1px solid #bae6fd;
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 2px 10px rgba(2, 132, 199, 0.06);
+        }
+        .kartu-paket.unggulan {
+            border: 2px solid #0284c7;
+            background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 42%);
+        }
+        .paket-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: #e0f2fe;
+            color: #0369a1;
+            margin-bottom: 8px;
+        }
+        .paket-nama {
+            margin: 0 0 6px;
+            font-size: 16px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: 0.2px;
+        }
+        .paket-harga {
+            font-size: 17px;
+            font-weight: 800;
+            color: #0284c7;
+            line-height: 1.35;
+        }
+        .paket-non-auto {
+            font-size: 10px;
+            color: #64748b;
+            margin-top: 3px;
+            margin-bottom: 12px;
+            line-height: 1.3;
+        }
+        .paket-fitur {
+            margin: 0 0 14px;
+            padding-left: 18px;
+            font-size: 12px;
+            color: #334155;
+            line-height: 1.6;
+        }
+        .btn-pilih-paket {
+            width: 100%;
+            padding: 10px 14px;
+            border: none;
+            border-radius: 9px;
+            background: #0284c7;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn-pilih-paket:hover {
+            background: #0369a1;
+        }
+        .info-pilihan-paket {
+            margin-top: 18px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: #f0f9ff;
+            border: 1px solid #7dd3fc;
+            font-size: 13px;
+            color: #0f172a;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="paket-wrap">
+        <div class="paket-topbar">
+            <a href="index.html" class="btn-kembali">← Kembali ke Kalkulator</a>
+            <div id="statusAkunPaket" class="status-akun-paket">Memeriksa akun...</div>
+        </div>
+
+        <header class="paket-header">
+            <h1>Pilihan Paket Langganan PRO</h1>
+            <p>Pilih durasi paket PRO sesuai kebutuhan usaha Anda. Semua paket aktif tanpa perpanjangan otomatis.</p>
+        </header>
+
+        <div class="daftar-paket">
+            <section class="kartu-paket">
+                <span class="paket-badge">BULANAN</span>
+                <h2 class="paket-nama">1. PAKET PEMULA</h2>
+                <div class="paket-harga">Rp 15.000.00 / Bulan</div>
+                <div class="paket-non-auto">(bukan perpanjangan otomatis)</div>
+                <ul class="paket-fitur">
+                    <li>Simpan &amp; Muat Ulang Resep / Produk</li>
+                    <li>Simulasi Diskon &amp; Promo Aman</li>
+                    <li>Riwayat Batch &amp; Laporan PDF</li>
+                </ul>
+                <button type="button" class="btn-pilih-paket" onclick="pilihPaketLangganan('PAKET PEMULA', 'Rp 15.000.00 / Bulan', 30)">
+                    Pilih Paket Pemula
+                </button>
+            </section>
+
+            <section class="kartu-paket unggulan">
+                <span class="paket-badge">POPULER • HEMAT 11%</span>
+                <h2 class="paket-nama">2. PAKET STANDAR</h2>
+                <div class="paket-harga">Rp 40.000.00 / 3 Bulan (Hemat 11%)</div>
+                <div class="paket-non-auto">(bukan perpanjangan otomatis)</div>
+                <ul class="paket-fitur">
+                    <li>Akses penuh seluruh fitur PRO selama 3 bulan</li>
+                    <li>Simpan &amp; Muat Ulang Resep / Produk</li>
+                    <li>Simulasi Diskon, Riwayat Batch &amp; Laporan PDF</li>
+                </ul>
+                <button type="button" class="btn-pilih-paket" onclick="pilihPaketLangganan('PAKET STANDAR', 'Rp 40.000.00 / 3 Bulan (Hemat 11%)', 90)">
+                    Pilih Paket Standar
+                </button>
+            </section>
+
+            <section class="kartu-paket">
+                <span class="paket-badge">TAHUNAN • HEMAT 16%</span>
+                <h2 class="paket-nama">3. PAKET TINGKAT LANJUT</h2>
+                <div class="paket-harga">Rp 134.500.00 / Tahun (Hemat 16%)</div>
+                <div class="paket-non-auto">(bukan perpanjangan otomatis)</div>
+                <ul class="paket-fitur">
+                    <li>Akses penuh seluruh fitur PRO selama 1 tahun</li>
+                    <li>Simpan &amp; Muat Ulang Resep / Produk</li>
+                    <li>Simulasi Diskon, Riwayat Batch &amp; Laporan PDF</li>
+                </ul>
+                <button type="button" class="btn-pilih-paket" onclick="pilihPaketLangganan('PAKET TINGKAT LANJUT', 'Rp 134.500.00 / Tahun (Hemat 16%)', 365)">
+                    Pilih Paket Tingkat Lanjut
+                </button>
+            </section>
+        </div>
+
+        <div id="infoPilihanPaket" class="info-pilihan-paket"></div>
+    </div>
+
+    <script>
+        const URL_SUPABASE_PAKET = 'https://lyozantctnxhkypwdifi.supabase.co';
+        const KEY_SUPABASE_PAKET = 'sb_publishable_81opZ6D4NadcvycWI0B-qA_sBmg2ilM';
+        const dbPaket = window.supabase.createClient(URL_SUPABASE_PAKET, KEY_SUPABASE_PAKET);
+
+        let userPaketAktif = null;
+
+        function hitungSisaHariDariTanggal(berlakuSampai) {
+            if (!berlakuSampai) return null;
+            const selisihMs = new Date(berlakuSampai).getTime() - Date.now();
+            if (selisihMs <= 0) return 0;
+            return Math.ceil(selisihMs / (1000 * 60 * 60 * 24));
+        }
+
+        async function muatInfoAkunPaket() {
+            const elStatus = document.getElementById('statusAkunPaket');
+            const { data } = await dbPaket.auth.getSession();
+            userPaketAktif = data?.session?.user || null;
+
+            if (!userPaketAktif) {
+                if (elStatus) elStatus.textContent = 'Mode Tamu (Paket Gratis)';
+                return;
+            }
+
+            const nama = (userPaketAktif.user_metadata?.nama || '').trim() || (userPaketAktif.email || '').split('@')[0] || 'Pengguna';
+            const { data: langganan } = await dbPaket
+                .from('langganan')
+                .select('status, berlaku_sampai')
+                .eq('user_id', userPaketAktif.id)
+                .maybeSingle();
+
+            const aktifPro = langganan && String(langganan.status || '').trim().toLowerCase() === 'pro' && (!langganan.berlaku_sampai || new Date(langganan.berlaku_sampai) > new Date());
+            if (aktifPro) {
+                const sisaHari = hitungSisaHariDariTanggal(langganan.berlaku_sampai);
+                if (elStatus) {
+                    elStatus.textContent = sisaHari !== null
+                        ? `${nama} • PRO (Sisa ${sisaHari} hari)`
+                        : `${nama} • PRO Aktif`;
+                }
+            } else {
+                if (elStatus) elStatus.textContent = `${nama} • Paket Gratis`;
+            }
+        }
+
+        function pilihPaketLangganan(namaPaket, teksHarga, jumlahHari) {
+            const box = document.getElementById('infoPilihanPaket');
+            if (!box) return;
+
+            localStorage.setItem('hpp_paket_terpilih', JSON.stringify({
+                namaPaket,
+                teksHarga,
+                jumlahHari,
+                waktuPilih: new Date().toISOString()
+            }));
+
+            box.style.display = 'block';
+            box.innerHTML = `
+                <div style="font-weight:800; color:#0369a1; margin-bottom:4px;">${namaPaket} Dipilih</div>
+                <div style="color:#334155; margin-bottom:6px;">Tarif: <strong>${teksHarga}</strong> • Durasi: <strong>${jumlahHari} hari</strong> (bukan perpanjangan otomatis).</div>
+                <div style="font-size:12px; color:#475569;">
+                    ${userPaketAktif
+                        ? `Akun terdaftar: <strong>${userPaketAktif.email || 'Pengguna'}</strong>. Hubungkan tombol ini ke tautan checkout payment gateway Anda, lalu perbarui kolom <code>status = 'pro'</code> dan <code>berlaku_sampai</code> pada tabel <code>langganan</code>.`
+                        : 'Silakan <a href="login.html" style="color:#0284c7;font-weight:700;">Masuk / Daftar</a> terlebih dahulu agar langganan terhubung ke akun Anda.'}
+                </div>
+            `;
+            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        muatInfoAkunPaket();
+    </script>
+</body>
+</html>
